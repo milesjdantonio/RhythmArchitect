@@ -548,43 +548,31 @@ during implementation:
 
 ### What the finished design taught us
 
-- **Separation of concerns** means each part owns a distinct responsibility. The model owns
-  song/note/queue/score data structures and their rules; the view owns interaction, rendering,
-  audio, and immediate feedback; the backend owns API operations, validation, and persistence.
-- **Keeping model and view apart paid off** when the presentation and mapping workflow grew.
-  The 3D stage, audio playback, settings, and Practice controls could evolve without making the
-  Java model depend on browser or rendering code.
-- **MVC was useful as a way to reason about responsibilities**, but forcing every interaction
-  through a separate controller layer would have added indirection to a real-time game loop.
-  The final application uses a browser-side gameplay engine for responsive input, a Java model
-  for the course's data structures, and Spring Boot for API/service work. We kept boundaries
-  where they clarified ownership rather than adding layers that did not serve a real purpose.
-- **The biggest design correction** was replacing the original Claude chart-generation plan
-  with browser-side audio analysis and a trained mapper. It changed the center of the application
-  from a server-generated chart request into a local listening and mapping pipeline.
+- **Separation of concerns** means each part owns a distinct responsibility. The Java model owns
+  song, note, queue, difficulty, and score data structures and their rules. The browser owns the
+  interface, mapping workflow, audio/video clocks, immediate input judgement, and rendering. The
+  backend owns API operations, persistence, and independent run review.
+- **Keeping model and view apart paid off** when the game gained Ultra and more elaborate gameplay.
+  The Java `Song` can represent each difficulty as a queue of notes without knowing how React
+  displays them. The view can change the stage, controls, or animation without changing the model.
+- **MVC helped clarify the responsibilities**, but forcing every frame or key press through a
+  separate server/controller round trip would have made real-time play slower and more complicated.
+  The browser judges input immediately; the backend receives batches and reviews them independently.
+- **The biggest design change** was moving chart generation out of the planned Claude API call and
+  into a browser-side listening and mapping pipeline. The Java model remains useful for representing
+  and validating the chart even though it no longer performs the audio analysis.
 
-### Stretch goals
+### D4 change feature: Ultra difficulty
 
-The project identified exactly two non-essential stretch goals:
+The original MVP listed Easy, Medium, and Hard. The D4 change feature was **Ultra**, a fourth
+difficulty above Hard. Ultra keeps the densest chart produced by the mapper, including its larger
+chords, while Easy, Medium, and Hard are progressively thinned versions of that chart.
 
-1. **Keybinds** — Let users choose their own lane and Overdrive inputs. Since comfortable controls
-   vary between players, customizable keybinds let each person choose what works best for them.
-2. **Music Bank** — Save mapped songs for later use. Reusing an existing map avoids another AI
-   mapping pass, reduces waiting, and keeps the song's chart consistent instead of generating a
-   different layout each time.
+Adding Ultra required the difficulty ladder and chart data to support four levels rather than three.
+The browser presents and plays the new level, older saved songs can be upgraded to the current
+four-level ladder, and the backend validates a submitted run against the selected difficulty's
+chart. Ultra is the D4 change feature; it is not one of the two specified stretch goals.
 
-Both stretch goals are implemented in the final build: keybinds can be changed in Settings, and
-the Music Bank stores and retrieves previously mapped songs.
-
-### Lightning demo outline
-
-| Segment | What to show |
-|---|---|
-| Product and MVP | Open the game, search for a built-in song, choose a difficulty, and play. |
-| D4 change feature | Select **Ultra**, compare its denser chart with Hard, and play a short section. |
-| Stretch goals | Rebind a lane key and open the Music Bank to show saved songs. |
-| Bad input | Show a rejected invalid input or invalid request being handled without crashing. |
-| Tests and design | Show the passing Java, frontend unit, and browser test commands; explain the model/view/service responsibilities. |
 
 ## Attribution
 
