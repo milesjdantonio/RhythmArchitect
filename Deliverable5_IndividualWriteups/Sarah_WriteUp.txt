@@ -1,0 +1,30 @@
+# Project Reflection
+
+## 1. What changed from the spec
+
+While the spec included many key functions of the backend work of the project - including the Node and Queue classes, it failed to account for most of the front end files and lacked depth for the controller and how it would fully connect with the front end.
+We also switched from our original plan of using Claude API to an AI that specializes in generating beatmaps. 
+Lastly, as we implemented our stretch goals, we were able add even more features such as the overdrive and more difficulty levels. 
+
+## 2. Separation of Concerns
+
+After this project, I now have a greater understanding for separating the Model, View, and Controller. It is important to keep these elements of a project separate to ensure that they can function on their own. This practice makes code cleaner and easier to read. It also prevents these elements from relying on each other which causes the need for larger changes as opposed to smaller ones when aspects of the project are changed. 
+
+## 3. Where did keeping the model and view apart pay off?
+
+I was involved with coding a portion of the model for this project. Therefore, while I don't fully understand the countless view files that Mile's was able to write, I do understand the backend and how the model works. Keeping these 2 elements separate helped me collaborate on my part of the project while other team members worked on the view or controller. By keeping them apart, we were able to make a fully functional model and and a fully functional view.
+
+## 4. What did adding your D4 feature reveal about your design?
+
+Our D4 feature was practice mode. While I was not a key member in writing this section, it reveals the true importance of separating model and view. By adding the practice mode logic into the model, the view was able to updated accordingly to account for the changes - rather than having to scrap either part to make these changes. 
+If we started this project over, I would draw the plans for the controller more clearly, with the mindset of connecting the model and the view to allow for more efficient enhancements as the project grew.
+
+## 5. Where did the MVC feel overheard?
+
+Towards the beginning of the project, the MVC felt overheard with the sheer size of the view compared to the model. It was difficult to grasp how the controller monitored the model and view. However, after running the demo and reading over controller classes, I felt less overwhelmed and could see the MVC organization that this project was intended to have. 
+
+## 6. Approach to using GenAI
+
+In the first project, my team completely avoided AI. I felt a greater connection to our project because it was all handwritten and checked by our team. For our second project, my team mostly avoided GenAI but used it to help with debugging and writing a few test classes. However, for this project, my team fully embraced AI. Using AI for some frontend work, test classes, and debugging allowed the project to be much larger in scale and have a more finalized appearance. While I think that this project was the most visually appealling, I found myself more detatched from the code and had less understanding of how our project worked. I also used GenAI for making templates for project 3's scope and spec which was extremely useful. 
+
+Overall, my approach to using GenAI for these projects increased throughout the semester. While in some aspects, this usage made me feel less accomplished, we were actually able to accomplish more using this tool. While I am still unsure of the best method to use AI with projects, I am now aware of the vast capabilities that AI holds. 
