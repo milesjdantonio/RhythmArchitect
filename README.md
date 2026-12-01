@@ -570,12 +570,12 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `Node` | Sarah Schallon | Sarah wrote the class and its linked-node structure. |
 | `Queue` | Sarah Schallon | Sarah implemented the linked queue and its operations, including enqueue, dequeue, clear, peek, and empty-queue handling. |
 | `Note` | Sarah Schallon | Sarah implemented the note data, constructors, accessors, validation, equality, and string representation. |
-| `NoteType` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
-| `MusicNoteType` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
-| `Difficulty` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
-| `HitResult` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
+| `NoteType` | Sarah Schallon | Sarah wrote the enum. |
+| `MusicNoteType` | Sarah Schallon | Sarah wrote the enum. |
+| `Difficulty` | Sarah Schallon | Sarah wrote the enum. |
+| `HitResult` | Sarah Schallon | Sarah wrote the enum. |
 | `Song` | Sarah Schallon | Sarah implemented the song model, its per-difficulty charts, validation, and `getChartBetween` for Practice mode. |
-| `EmptyQueueException` | Sarah Schallon | Wrote the unchecked exception used when a queue operation requires an element but the queue is empty. |
+| `EmptyQueueException` | Sarah Schallon | Sarah wrote the unchecked exception used when a queue operation requires an element but the queue is empty. |
 | `SongWriter` | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `ModelDemo` (driver) | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `GameScore` | Miles D'Antonio | Wrote it (GenAI-assisted): `Score` with the game's ×10 points, combo multiplier (to ×5), held-note bonus, Overdrive (charge, three levels, to ×8, its grace) and stray presses on top, `Score`'s own rules unchanged. |
@@ -618,11 +618,11 @@ assistant) at the named person's direction, then run and reviewed by them.
 
 | Test file | Who | How |
 |---|---|---|
-| `src/test/main/QueueTest.java` | Miles D'Antonio; Sarah Schallon | Miles wrote it (GenAI-assisted) from the test plan Sarah drafted in the spec; covers queue operations, edge cases, and interleaved enqueue/dequeue behavior. |
-| `src/test/main/NodeTest.java` | Miles D'Antonio; Sarah Schallon | Miles wrote it (GenAI-assisted) from Sarah's test plan. |
-| `src/test/main/NoteTest.java` | Miles D'Antonio; Sarah Schallon | Same. |
-| `src/test/main/SongTest.java` | Miles D'Antonio; Sarah Schallon | Same, with Practice mode's `getChartBetween`. |
-| `src/test/main/SongWriterTest.java` | Miles D'Antonio; Sarah Schallon | Same, for the new SongWriter. |
+| `src/test/main/QueueTest.java` | Sarah Schallon | Sarah wrote the JUnit tests for queue operations, edge cases, and interleaved enqueue/dequeue behavior. |
+| `src/test/main/NodeTest.java` | Sarah Schallon | Sarah wrote the JUnit tests for the linked-node class. |
+| `src/test/main/NoteTest.java` | Sarah Schallon | Sarah wrote the JUnit tests for note construction, validation, accessors, and equality. |
+| `src/test/main/SongTest.java` | Sarah Schallon | Sarah wrote the JUnit tests for song construction, chart operations, validation, and Practice mode's `getChartBetween`. |
+| `src/test/main/SongWriterTest.java` | Sarah Schallon | Sarah wrote the JUnit tests for converting chart data into the Java song model. |
 | `src/test/main/ScoreTest.java` | Sarah Schallon | Hit values, misses and miss hit results, null hits, combo and max-combo, accuracy, high score and reset behavior (GenAI-assisted). |
 | `src/test/main/MainTest.java` | Sarah Schallon | Controller construction, difficulty defaults, hit windows, invalid input, missed notes and upcoming-note preservation (GenAI-assisted). |
 | `src/test/main/GameScoreTest.java` | Miles D'Antonio | `GameScore` on the same run the browser's test uses (GenAI-assisted). |
