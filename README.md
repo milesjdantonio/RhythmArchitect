@@ -8,34 +8,53 @@ once. The mapping models run in your browser: they analyse the beat, identify no
 build four playable charts. You play the original music; Rhythm Architect maps it rather than
 generating a replacement song.
 
-The four difficulties form one ladder:
+## Product overview
 
-- **Easy** — the strongest, most obvious notes, spaced for a first playthrough.
-- **Medium** — a denser selection, with more closely spaced notes and occasional chords.
-- **Hard** — more of the detected notes, more chords, and taps between longer holds.
-- **Ultra** — the densest chart, retaining nearly all of the trained mapper's selected notes and
-  the largest chords. Ultra was added as the D4 change feature.
+### Find and map a song
+- Search the saved music bank by title or artist; load an existing chart without mapping again.
+- For a new song, search YouTube, preview candidate uploads, and choose the exact recording.
+- Share the current tab's audio and let the browser listen once. Audio analysis runs locally in a Web Worker.
+- If tab-audio capture is unavailable, the app can fall back to an osu! fan chart.
 
-The stage responds to the music with light, motion, and effects. The goal is to make the song
-itself the centre of the experience: the AI does not make music; it maps the music you choose.
+### Play
+- Four lanes use **D F J K** by default. Arrow keys, **1–4**, touch, and configurable keybinds are also supported.
+- Four difficulties form one progression:
+  - **Easy:** the clearest, most prominent notes.
+  - **Medium:** more notes, closer spacing, and occasional chords.
+  - **Hard:** denser patterns, more chords, and taps between holds.
+  - **Ultra:** the densest chart and largest chords; added as the D4 change feature.
+- Hit timing is graded **Perfect / Great / Good / Miss**. Holds, chords, combos, signal (health), pause, and no-fail are supported.
+- Stray key presses are penalized, so repeatedly pressing every lane cannot clear a song.
+- The game judges input immediately in the browser. Submitted runs can be reviewed independently by the backend.
 
-### Three project demo tracks
+### Game modes and progression
+- **Overdrive:** accurate hits build charge. Activate it for a multiplier boost, stack up to three levels, and avoid misses outside the short grace period.
+- **Practice:** loop a selected section at 50%, 75%, or 100% speed. Practice runs do not fail or save scores.
+- **Music Bank:** browse saved maps alphabetically, search by title or artist, and load a chart without repeating the mapping process.
+- **Results:** review score, grade, accuracy, max combo, hit counts, and Overdrive performance; replay or return to the menu.
 
-| **Song** | **Audio** | **Map** |
+### Presentation and settings
+- A Three.js stage, reactive backgrounds, note and hit effects, section cues, and song-aware visual palettes make the visuals respond to the music.
+- The opening sequence, covers, waiting screen, mapping animation, and gameplay effects use Rive where appropriate, with non-Rive fallbacks.
+- Settings include volume, rebindable controls, background palette, graphics quality, and a **30–144 FPS** cap (60 FPS by default). Backing groove remains enabled at a fixed 60%.
+- Built-in tracks include a hand-mapped synth demo and two original real-audio demos. The mock bank also includes *One Dance* as a YouTube/fan-chart example.
+
+### Compatibility and requirements
+- Supported play and mapping browsers: desktop **Chrome or Edge**.
+- Gameplay requires WebGL 2, a four-core CPU, and 4 GB RAM; mapping new songs benefits from 8 GB RAM.
+- Safari and iOS browsers are not supported yet. The app displays a compatibility notice; the “Open it anyway” option is intended for testing.
+
+### Demo tracks
+
+| Song | Audio | Mapping |
 |---|---|---|
-| Neon Blueprint | Built-in synth | Hand-mapped to show every effect |
-| Ink and Fury (organ toccata, C minor) | Real audio | Onset mapper |
-| The Restless Stacks (waltz, D minor, 3/4) | Real audio | Onset mapper |
+| **Neon Blueprint** | Built-in synth | Hand-mapped; demonstrates gameplay effects |
+| **Ink and Fury** (organ toccata, C minor) | Real audio | Onset mapper |
+| **The Restless Stacks** (waltz, D minor, 3/4) | Real audio | Onset mapper |
 
-The mock bank also includes *One Dance* as a YouTube/fan-chart example. The two composed real-audio
-demo tracks were created for SchmollCrossword (MIT); see [NOTICE.md](NOTICE.md).
+The two composed real-audio demo tracks were created for SchmollCrossword (MIT); see [NOTICE.md](NOTICE.md).
 
-**See it play:** `npm run video` records real gameplay to `docs/media/gameplay.webm` (no sound;
-the recordings are made locally and kept out of the repo). It shows the intro, searching for a
-song, a bot playing *Ink and Fury* on Hard, *One Dance* from YouTube, and the hand-mapped test song
-played with misses and results.
-`npm run video:overdrive` records the Overdrive update to `docs/media/overdrive.webm`, including
-the three Overdrive levels, the key settings, the Practice picker, and a 75% practice loop.
+**Gameplay recordings:** run `npm run video` to record the main gameplay demo and `npm run video:overdrive` for the Overdrive, keybind, and Practice demonstration. Recordings are generated locally and are not committed to the repository.
 
 ## Project 3: Final build (Deliverable 5)
 
@@ -106,54 +125,6 @@ then press **Generate beatmap** on the one you want (desktop Chrome or Edge: the
 video once through tab sharing). With the Java backend instead of
 the mock: `cd backend && ./mvnw spring-boot:run`, and `VITE_API_BASE_URL=http://localhost:8080` in
 `frontend/.env.local` (see [The backend](#the-backend)).
-
-## Product overview
-
-### Find and map a song
-- Search the saved music bank by title or artist; load an existing chart without mapping again.
-- For a new song, search YouTube, preview candidate uploads, and choose the exact recording.
-- Share the current tab's audio and let the browser listen once. Audio analysis runs locally in a Web Worker.
-- If tab-audio capture is unavailable, the app can fall back to an osu! fan chart.
-
-### Play
-- Four lanes use **D F J K** by default. Arrow keys, **1–4**, touch, and configurable keybinds are also supported.
-- Four difficulties form one progression:
-  - **Easy:** the clearest, most prominent notes.
-  - **Medium:** more notes, closer spacing, and occasional chords.
-  - **Hard:** denser patterns, more chords, and taps between holds.
-  - **Ultra:** the densest chart and largest chords; added as the D4 change feature.
-- Hit timing is graded **Perfect / Great / Good / Miss**. Holds, chords, combos, signal (health), pause, and no-fail are supported.
-- Stray key presses are penalized, so repeatedly pressing every lane cannot clear a song.
-- The game judges input immediately in the browser. Submitted runs can be reviewed independently by the backend.
-
-### Game modes and progression
-- **Overdrive:** accurate hits build charge. Activate it for a multiplier boost, stack up to three levels, and avoid misses outside the short grace period.
-- **Practice:** loop a selected section at 50%, 75%, or 100% speed. Practice runs do not fail or save scores.
-- **Music Bank:** browse saved maps alphabetically, search by title or artist, and load a chart without repeating the mapping process.
-- **Results:** review score, grade, accuracy, max combo, hit counts, and Overdrive performance; replay or return to the menu.
-
-### Presentation and settings
-- A Three.js stage, reactive backgrounds, note and hit effects, section cues, and song-aware visual palettes make the visuals respond to the music.
-- The opening sequence, covers, waiting screen, mapping animation, and gameplay effects use Rive where appropriate, with non-Rive fallbacks.
-- Settings include volume, rebindable controls, background palette, graphics quality, and a **30–144 FPS** cap (60 FPS by default). Backing groove remains enabled at a fixed 60%.
-- Built-in tracks include a hand-mapped synth demo and two original real-audio demos. The mock bank also includes *One Dance* as a YouTube/fan-chart example.
-
-### Compatibility and requirements
-- Supported play and mapping browsers: desktop **Chrome or Edge**.
-- Gameplay requires WebGL 2, a four-core CPU, and 4 GB RAM; mapping new songs benefits from 8 GB RAM.
-- Safari and iOS browsers are not supported yet. The app displays a compatibility notice; the “Open it anyway” option is intended for testing.
-
-### Demo tracks
-
-| Song | Audio | Mapping |
-|---|---|---|
-| **Neon Blueprint** | Built-in synth | Hand-mapped; demonstrates gameplay effects |
-| **Ink and Fury** (organ toccata, C minor) | Real audio | Onset mapper |
-| **The Restless Stacks** (waltz, D minor, 3/4) | Real audio | Onset mapper |
-
-The two composed real-audio demo tracks were created for SchmollCrossword (MIT); see [NOTICE.md](NOTICE.md).
-
-**Gameplay recordings:** run `npm run video` to record the main gameplay demo and `npm run video:overdrive` for the Overdrive, keybind, and Practice demonstration. Recordings are generated locally and are not committed to the repository.
 
 ## Useful development scripts
 
