@@ -332,19 +332,28 @@ during implementation:
 
 ### Reflection
 
-- **Separation of concerns** means each part owns a distinct responsibility. The Java model owns
-  song, note, queue, difficulty, and score data structures and their rules. The browser owns the
-  interface, mapping workflow, audio/video clocks, immediate input judgement, and rendering. The
-  backend owns API operations, persistence, and independent run review.
-- **Keeping model and view apart paid off** when the game gained Ultra and more elaborate gameplay.
-  The Java `Song` can represent each difficulty as a queue of notes without knowing how React
-  displays them. The view can change the stage, controls, or animation without changing the model.
-- **MVC helped clarify the responsibilities**, but forcing every frame or key press through a
-  separate server/controller round trip would have made real-time play slower and more complicated.
-  The browser judges input immediately; the backend receives batches and reviews them independently.
-- **The biggest design change** was moving chart generation out of the planned Claude API call and
-  into a browser-side listening and mapping pipeline. The Java model remains useful for representing
-  and validating the chart even though it no longer performs the audio analysis.
+- **Separation of concerns — now versus Week 10:** We now see it as more than putting code in
+  different files. Each part should own a clear responsibility and communicate through a stable
+  boundary. The Java model owns notes, queues, songs, and score rules; the browser owns real-time
+  input, playback, mapping, and rendering; the backend owns persistence and independent run review.
+- **Where separation paid off:** The Java `Song` and `Queue` can represent charts without knowing
+  about React or Three.js. When Ultra was added, chart data and difficulty handling could change
+  without rebuilding the visual stage. Likewise, the stage and controls could evolve without
+  changing the model's queue operations.
+- **Where MVC felt like overhead:** Real-time rhythm gameplay cannot sensibly send every key press
+  or frame through a server/controller round trip. The browser therefore judges hits immediately
+  in `frontend/src/game/controllerLink.ts` and the gameplay engine; the backend's
+  `PlayController`, `InputReview`, and `RunReplay` review submitted input batches separately.
+  This keeps the responsive game loop local while preserving an independent score check.
+- **What D4 revealed:** Adding Ultra exposed how tightly a three-difficulty assumption can spread
+  through chart generation, saved-song upgrades, selection, and validation. The four-level ladder
+  is now represented in the chart/model data and checked by the backend. If starting over, we
+  would make the difficulty set and chart schema explicitly extensible from the beginning rather
+  than letting three levels become an implicit assumption.
+- **What changed from the original plan:** The planned Claude API chart-generation approach was
+  replaced with browser-side audio capture and mapping. That made the browser responsible for
+  analysis and synchronization, while the Java model remained focused on representing and
+  validating the resulting chart.
 
 ### D4 change feature: Ultra difficulty
 
@@ -364,6 +373,15 @@ The final build delivers the core playable loop, four difficulty levels, song ma
 - **Maintenance:** keep the model, backend, and browser test suites aligned when the chart format or run-validation rules change.
 
 The two stretch goals specified in the project scope—**Keybinds** and **Music Bank**—are implemented. No additional stretch goal is being represented as a specified requirement.
+
+## Individual writeups
+
+The rubric requires a separate **½–1 page reflection from every group member**. Commit each
+person's writeup to `writeups/` in the repository; do not upload the writeups to Canvas. Each
+writeup should answer the individual questions in the assignment: what changed from the spec and
+why; what separation of concerns means now versus Week 10; where keeping model and view apart paid
+off; what D4 revealed and what the design would look like if starting over; where MVC felt like
+overhead and how it was handled; and how GenAI use changed across the three projects.
 
 ## Attribution
 
@@ -463,7 +481,7 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `frontend/tests/unit/slow.test.ts` | Miles D'Antonio | Slow moments: what was set off when the frames fell (GenAI-assisted). |
 | `frontend/tests/unit/notes.test.ts` | Miles D'Antonio | Basic Pitch hearing a melody note by note, at its pitch and length (GenAI-assisted). |
 | `frontend/tests/unit/score.test.ts` | Miles D'Antonio | The score rules (`Score`'s, with the multiplier and holds), checked against `GameScore` (GenAI-assisted). |
-| `frontend/tests/unit/automap.test.ts`, `automap-band.test.ts` | Miles D'Antonio | The onset mapper and its note-finding benchmark (GenAI-assisted). |
+| `frontend/tests/unit/automap.test.ts` | Miles D'Antonio | Tests the onset mapper's chart generation and note placement (GenAI-assisted). |\n| `frontend/tests/unit/automap-band.test.ts` | Miles D'Antonio | Benchmarks and tests the onset mapper's band-based note detection (GenAI-assisted). |
 | `frontend/tests/unit/beats.test.ts` | Miles D'Antonio | The beat tracker's grid and inputs (GenAI-assisted). |
 | `frontend/tests/unit/voice.test.ts` | Miles D'Antonio | The singing: syllables from the split vocal (bleed gated out), a tile on each one the chart lacks, sung rows kept by thinning (GenAI-assisted). |
 | `frontend/tests/unit/trained.test.ts` | Miles D'Antonio | The trained mapper's charts: thinning, timing (GenAI-assisted). |
@@ -480,17 +498,35 @@ assistant) at the named person's direction, then run and reviewed by them.
 
 ### GenAI note
 
-GenAI was used as a development assistant, not as an unchecked source of finished code. The team completed an initial specification drafted from a GenAI-generated template. Claude Code (Anthropic) assisted with implementation, test creation, code review, and debugging. Contributors directed the work, evaluated suggestions, ran the application and tests, and decided what to keep. The attribution tables identify the classes and test files and describe that assistance.
+GenAI was used as a development assistant, not as an unchecked source of finished code. The team
+completed an initial specification drafted from a GenAI-generated template. Claude Code (Anthropic)
+assisted with implementation, test creation, code review, debugging, and connecting components
+across the Java model, Spring Boot service, and TypeScript frontend. This made it practical to
+prototype and iterate on a much larger mapping and gameplay pipeline within the project schedule;
+the team still had to understand the design, evaluate suggestions, run the code, and decide what to
+keep. The attribution tables identify the classes and test files and describe that assistance.
 
-**Since Deliverable 4**, our use became more targeted. Earlier work used broad prompts for
-brainstorming, architecture, and implementation. As the project matured, we used GenAI to compare
-possible implementations, connect existing components, and iterate on features such as Practice
-mode and Overdrive. During final deployment and polish, prompts became much more specific: we
-provided the exact error, environment, browser/device, and remaining behavior instead of asking
-broad questions. Suggestions were treated as hypotheses and checked against the code, tests, and
-actual behavior. This helped with debugging and iteration, but incorrect assumptions and fixes that
-worked in one environment still required human review and testing.
+**How our use changed across the three projects:** Early work relied more on broad prompts for
+brainstorming, understanding unfamiliar code, and exploring architecture. By the later deliverables,
+we used GenAI more as a collaborator on specific implementation and integration tasks: generating
+test cases, tracing behavior across components, comparing approaches, and helping debug failures.
+By Deliverable 5, prompts were much more diagnostic. We supplied the exact error, relevant code,
+environment, browser/device, and expected behavior, then checked the proposed fix against the
+repository and actual results. The shift was from asking for large pieces of a solution to using
+small, testable requests and reviewing each result.
+
+**What went well:** GenAI helped us move between Java, Spring Boot, TypeScript, audio-processing
+code, and browser tooling; it also helped generate test ideas and narrow down bugs faster than
+working through every unfamiliar API from scratch. **What went poorly:** suggestions sometimes
+assumed files, APIs, or behavior that did not exist, and a change that appeared correct in one
+environment could fail in another. Generated code could also be overly broad or introduce
+unnecessary complexity. We learned to treat outputs as hypotheses, inspect the actual repository,
+run focused tests, and verify behavior instead of accepting a plausible explanation.
 
 The application also uses AI models at runtime: Ensomi R2 and the Beat This! beat tracker run in the
 player's browser. The earlier Claude-based chart-generation experiment was removed. Third-party
 models and code are credited in [NOTICE.md](NOTICE.md).
+
+For the presentation's **Exceeds** evidence criterion, include one real prompt and the corresponding
+output or code change in the slide deck. The README records the team's process; the slide should
+show a concrete example rather than a reconstructed or invented prompt.
