@@ -145,8 +145,7 @@ The mapper's history (each round's measurements, what was tried and left out) is
   user for that log, don't guess), map data. Keep them working when gameplay changes.
 - Where players miss: each scored run's tiles go to the server (`Song.heat`; backend `TileHeat`,
   mock `game/heat.ts`, cleared when a chart changes); `node tools/heat-report.mjs` sums them by
-  pattern. After a kept run the results ask once how it felt (`FeelAsk.tsx`,
-  `POST /api/songs/:id/feel`, backend `RunFeel`).
+  pattern.
 
 ## Generating a beatmap
 

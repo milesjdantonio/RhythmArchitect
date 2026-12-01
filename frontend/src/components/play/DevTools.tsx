@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DIFFICULTIES, type Difficulty, type Song } from '../../api/types';
 import { mostMissed } from '../../game/heat';
-import { feelLine } from '../../game/feel';
 import { audioLevels, resyncPlaying } from '../../audio/playback';
 import { syncStatus, syncedOffset } from '../../audio/syncer';
 import { fallTime, type Game } from '../../game/engine';
@@ -213,7 +212,6 @@ export function DevTools({ song, difficulty, probe, bot, onBot, section, onClose
               return `${n ? ((n.t * 60) / song.bpm).toFixed(1) : '?'} s lane ${n ? n.lane + 1 : '?'}: ${x.miss}/${x.seen}`;
             }).join(' · ') || 'nothing yet'} ({song.heat[difficulty]!.runs} runs)</dd></div>
           )}
-          {feelLine(song.feel?.[difficulty]) && <div><dt>Felt</dt><dd>{feelLine(song.feel?.[difficulty])}</dd></div>}
         </dl>
         <p className="dev-note mono">{song.report.sections.map((s) => `${s.label} @${s.beat}`).join(' · ')}</p>
         {listenLog && (

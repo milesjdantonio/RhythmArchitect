@@ -87,8 +87,6 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
   const [clock, setClock] = useState(0);
   const [result, setResult] = useState<RunResult | null>(null);
   const [saving, setSaving] = useState<'saving' | 'saved' | 'error' | 'skipped'>('saving');
-  // The run whose score was kept: the results ask how it felt (once a run).
-  const [kept, setKept] = useState<string | null>(null);
   const [saveError, setSaveError] = useState('');
   const [prevBest, setPrevBest] = useState<number | undefined>();
   const [layout, setLayout] = useState<Layout | null>(null);
@@ -342,7 +340,6 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
       overdrive: g.overdriveStats,
     };
     setResult(r);
-    setKept(null);
     setPhase('results');
     bus.emit('intensity', g.failed ? 0.05 : 0.5);
     if (assisted.current) { setSaving('skipped'); return; }
@@ -358,7 +355,6 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
       const play = counted?.runId ?? undefined;
       const updated = await api.submitScore(song.id, { difficulty, score: r.score, accuracy, maxCombo: r.maxCombo, grade, run: g.run, tiles: g.tiles(), ...(play ? { play } : {}) });
       upsert(updated);
-      setKept(play ?? null);
       setSaving('saved');
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : '');
@@ -910,7 +906,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
       </AnimatePresence>
 
       {phase === 'results' && result && song && (
-        <Results song={song} difficulty={difficulty} result={result} previousBest={prevBest} saving={saving} saveError={saveError} model={modelStore} feelRun={kept} onRetry={() => { if (!result.assisted) setPrevBest(Math.max(prevBest ?? 0, result.failed ? 0 : result.score) || undefined); restart(); }} />
+        <Results song={song} difficulty={difficulty} result={result} previousBest={prevBest} saving={saving} saveError={saveError} model={modelStore} onRetry={() => { if (!result.assisted) setPrevBest(Math.max(prevBest ?? 0, result.failed ? 0 : result.score) || undefined); restart(); }} />
       )}
     </div>
   );

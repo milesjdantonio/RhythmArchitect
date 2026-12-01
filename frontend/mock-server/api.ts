@@ -27,13 +27,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Difficulty, FanChartRequest, NewSong, PlayInput, ScoreSubmit, Song, SongPatch, SongSummary } from '../src/api/types';
-import { keepRun, rateRun, runInputs, startRun } from './play';
+import { keepRun, runInputs, startRun } from './play';
 import { sortAtoZ } from '../src/library/bank';
 import { DIFFICULTIES } from '../src/api/types';
 import { rechartProblem, upgradeSong } from '../src/api/upgrade';
 import { parScore, replayRun, runFits, tileTimes } from '../src/game/score';
 import { addHeat } from '../src/game/heat';
-import { addFeel } from '../src/game/feel';
 import { norm, searchMatch } from '../src/library/near';
 import { gradeFor } from '../src/game/engine';
 import { builtInSongs } from './songs/builtins';
@@ -260,23 +259,10 @@ export function createMockApi({ file, speed = 1 }: MockApiOptions) {
           // A difficulty whose chart changed loses its best score (it was set on another chart).
           for (const d of DIFFICULTIES) {
             const same = JSON.stringify(song.charts[d]?.notes ?? []) === JSON.stringify(u.charts[d].notes);
-            if (!same) { delete song.best[d]; if (song.heat) delete song.heat[d]; if (song.feel) delete song.feel[d]; }
+            if (!same) { delete song.best[d]; if (song.heat) delete song.heat[d]; }
             song.charts[d] = { difficulty: d, lanes: 4, notes: u.charts[d].notes };
           }
           song.report = { ...song.report, ladder: u.ladder };
-          save(songs);
-          return send(res, 200, song);
-        }
-        if (parts.length === 3 && parts[2] === 'feel' && method === 'POST') {
-          // How a run felt (RunFeel): only a run whose score was kept, once (rateRun: PlayController.rate).
-          const body = (await readJson(req)) as { difficulty?: Difficulty; play?: unknown; feel?: unknown; why?: unknown };
-          const d = body?.difficulty as Difficulty;
-          if (!DIFFICULTIES.includes(d)) return fail(res, 400, 'Bad difficulty');
-          // Checked first, so a bad answer doesn't use up the run's one say.
-          if (!addFeel(structuredClone({ charts: song.charts, feel: song.feel }), d, body.feel, body.why)) return fail(res, 400, 'Bad feel');
-          const refusal = rateRun(body.play, song.id, d);
-          if (refusal) return fail(res, refusal.status, refusal.message);
-          addFeel(song, d, body.feel, body.why);
           save(songs);
           return send(res, 200, song);
         }

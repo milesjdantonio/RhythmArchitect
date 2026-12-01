@@ -551,13 +551,6 @@ test.describe('Rhythm Architect', () => {
     await expect(results.getByText('Score saved.')).toBeVisible();
     // The controller reviewed the presses, and the model confirmed the same score as the game's.
     await expect(results.locator('.results-model')).toContainText(/Controller\s*[1-9]\d* presses reviewed · score confirmed: [\d,]+ ✓/);
-    // How did it feel: off, and why (the server counts it once for the kept run).
-    const feel = results.getByRole('group', { name: 'How did that map feel?' });
-    await feel.getByRole('button', { name: 'Felt off' }).click();
-    await feel.getByRole('button', { name: 'Timing felt off' }).click();
-    await expect(feel.getByRole('button', { name: 'Timing felt off' })).toHaveAttribute('aria-pressed', 'true');
-    await feel.getByRole('button', { name: 'Send' }).click();
-    await expect(results.getByText('Thanks: that goes into how the maps are made.')).toBeVisible();
     await expect(results.getByRole('link')).toHaveCount(1); // Play again and Return to main menu, nothing else
     await results.getByRole('link', { name: /Return to main menu/ }).click();
     await expect(page.locator('.now-playing .diff-best').first()).toContainText(/Best (S|A)/);
