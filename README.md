@@ -174,6 +174,17 @@ Run from `backend/`:
 - **Backend tests — `backend/src/test/java/`:** `ApiTests`, `BackendApplicationTests`, `FeelTests`, `HeatTests`, `MappingTests`, `PlayTests`, `RechartTests`, `SupabaseTests`, `InputReviewTests`, and `RunReplayTests`.
 - `Reviewed.java` is a test-support fixture, not a test class.
 
+### D4 / Ultra test coverage
+
+The Ultra change is covered at the model and API levels:
+
+- `SongWriterTest` verifies that chart data containing an `ultra:` section produces an Ultra chart, and checks the built-in song has all four difficulties.
+- `SongTest` covers storing and retrieving per-difficulty charts and the model's chart-range behavior.
+- `RechartTests` verifies that older saved songs are upgraded to the four-chart format and that the Ultra chart is retained and returned by the API.
+- `GameScoreTest` covers the scoring model used by the gameplay loop, including combo, holds, and Overdrive.
+
+These tests give the D4 feature model-level coverage in addition to the frontend and backend integration checks.
+
 ### Frontend unit tests (Vitest)
 
 Run from `frontend/`:
