@@ -35,9 +35,9 @@ const LOWEST = 21; // MIDI of the lowest key
 const KEEP = FRAMES_PER_WINDOW - OVERLAP;
 
 /** A note starts where its onset peaks above this... */
-export const ONSET = 0.5;
+const ONSET = 0.5;
 /** ...and lasts while it sounds above this... */
-export const FRAME = 0.3;
+const FRAME = 0.3;
 /** ...allowing this many frames below it; shorter notes than MIN_LEN frames (~70 ms) are dropped. */
 const TOLERANCE = 11;
 const MIN_LEN = 6;
@@ -53,7 +53,7 @@ export interface HeardNote {
   onset: number;
 }
 
-export interface NotesOptions {
+interface NotesOptions {
   /** The site's models folder. */
   base?: string;
   /** The model's bytes, when they're at hand (tests): else fetched from `base`. */

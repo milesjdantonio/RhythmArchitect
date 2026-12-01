@@ -209,7 +209,7 @@ function circleBase() {
  * `playing`: whether a song is being played (the scene behaves a little differently); always,
  * inside the game's stage. `dim`: dimmed for play (the default), or as the menu shows it.
  */
-export interface SkyEnv { size(): { w: number; h: number; dpr: number }; levels(): Levels; half: boolean; gpu?: GpuKit | null; playing?: () => boolean; dim?: boolean }
+interface SkyEnv { size(): { w: number; h: number; dpr: number }; levels(): Levels; half: boolean; gpu?: GpuKit | null; playing?: () => boolean; dim?: boolean }
 
 export class SkyGL {
   private sim: SynthScene;

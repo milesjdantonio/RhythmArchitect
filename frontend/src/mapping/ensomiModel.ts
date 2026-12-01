@@ -5,13 +5,13 @@
 // ONNX Runtime or the model's runtime.
 
 /** The model commit the app was tested with: its files never change. */
-export const ENSOMI_REVISION = '2bb35c61b1a4d725e9c4c1b40c0bc85f6be2651e';
+const ENSOMI_REVISION = '2bb35c61b1a4d725e9c4c1b40c0bc85f6be2651e';
 export const ENSOMI_BASE = `https://huggingface.co/sed-i/ensomi-r2/resolve/${ENSOMI_REVISION}/onnx/`;
 const MANIFEST = 'ensomi-package.json';
 const CACHE = 'rythm-architect-models-v1';
 
 /** localStorage switch that turns the trained mapper off (tests set it; a player could too). */
-export const NO_ENSOMI_KEY = 'rythm-architect:no-ensomi';
+const NO_ENSOMI_KEY = 'rythm-architect:no-ensomi';
 /**
  * Dev only: with this set, a listen also hands back what the steps after the model work from (its
  * raw charts, the sounds, the beats, the notes heard; never the audio), as window.__rythmStudy, for

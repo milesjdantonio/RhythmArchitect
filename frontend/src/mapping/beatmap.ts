@@ -11,7 +11,7 @@
 // 16th triplets), or none when its sounds follow neither.
 
 /** The tracker's beats (seconds into the audio). */
-export interface TrackedBeats { beats: number[]; downbeats?: number[] }
+interface TrackedBeats { beats: number[]; downbeats?: number[] }
 
 export interface BeatMap {
   /** Seconds of each beat, consecutive (beat i+1 follows beat i). */
@@ -29,8 +29,8 @@ export interface BeatMap {
  * check (6 and 18 ms): played music's attacks spread ±10 ms around the beat map's points even where
  * it follows them.
  */
-export const ON = 0.01;
-export const BESIDE = 0.03;
+const ON = 0.01;
+const BESIDE = 0.03;
 /** The signed median of the sounds near its points must be within this: not to one side. */
 const SIDE = 0.006;
 /** A subdivision holds only where at least this share of the stretch's sounds are on its points, and CHANCE times what scattered sounds would give. */

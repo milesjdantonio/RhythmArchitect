@@ -6,7 +6,7 @@
 
 export type ProfileId = 'unified' | 'webgpu';
 
-export interface PerfProfile {
+interface PerfProfile {
   id: ProfileId;
   /** The stage's graphics API: WebGL, or WebGPU (falling back to WebGL where it's missing). */
   renderer: 'webgl' | 'webgpu';
@@ -21,7 +21,7 @@ export interface PerfProfile {
   fpsCap: number;
 }
 
-export const PROFILES: Record<ProfileId, PerfProfile> = {
+const PROFILES: Record<ProfileId, PerfProfile> = {
   /** A: one stage, WebGL. */
   // (Lite too: the full effects' blur and letter-spacing cost the stage frames on every chip; Nov 20.)
   unified: { id: 'unified', renderer: 'webgl', uiFx: 'lite', fpsCap: 0 },

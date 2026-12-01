@@ -1,16 +1,16 @@
 // The 3D stage's particle world: the forms it flows through, one per section of the song,
 // and the points of each (about unit size).
 
-export type Form = 'galaxy' | 'sphere' | 'ring' | 'wave' | 'helix' | 'bloom' | 'crystal' | 'knot' | 'vortex' | 'atom' | 'hypercube';
+type Form = 'galaxy' | 'sphere' | 'ring' | 'wave' | 'helix' | 'bloom' | 'crystal' | 'knot' | 'vortex' | 'atom' | 'hypercube';
 // The order the world flows through, one form per section: soft forms and hard-edged ones take turns.
 export const FORMS: Form[] = ['galaxy', 'crystal', 'ring', 'knot', 'sphere', 'vortex', 'bloom', 'atom', 'helix', 'hypercube', 'wave'];
 
-export type V3 = [number, number, number];
-export const rotX = ([x, y, z]: V3, a: number): V3 => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
-export const rotY = ([x, y, z]: V3, a: number): V3 => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
+type V3 = [number, number, number];
+const rotX = ([x, y, z]: V3, a: number): V3 => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
+const rotY = ([x, y, z]: V3, a: number): V3 => [x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)];
 
 /** Edge-drawn forms: their line segments, worked out once. */
-export const SEGMENTS = (() => {
+const SEGMENTS = (() => {
   // Crystal: an icosahedron (12 corners; an edge joins corners 2 apart before scaling).
   const g = (1 + Math.sqrt(5)) / 2;
   const ico: V3[] = [];

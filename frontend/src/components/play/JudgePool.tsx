@@ -1,6 +1,6 @@
 import { forwardRef, memo, useImperativeHandle, useRef } from 'react';
 
-export interface JudgeShow { lane: number; miss: boolean; perfect: boolean; hold: boolean; text: string; sub?: string; x: number; y: number; color?: string }
+interface JudgeShow { lane: number; miss: boolean; perfect: boolean; hold: boolean; text: string; sub?: string; x: number; y: number; color?: string }
 export interface JudgePoolHandle { show(j: JudgeShow): void; clear(): void }
 
 const SIZE = 12;

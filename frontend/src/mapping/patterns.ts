@@ -13,10 +13,10 @@
 // Moments are the chart's rows (tiles within 2 ms of each other); a chord's lanes all count.
 
 /** A tile: seconds and lane. */
-export interface PatternTile { sec: number; lane: number }
+interface PatternTile { sec: number; lane: number }
 
 export const JACK = 0.3;
-export const JUMP = 0.25;
+const JUMP = 0.25;
 export const RUN = 0.3;
 
 export interface Patterns {

@@ -31,6 +31,7 @@ import type { SceneEvent } from '../background/scene';
 import { OVERDRIVE_LOOKS, overdriveHue } from '../game/overdrive';
 import { disposeScene } from './dispose';
 import { seeded } from '../lib/random';
+import { clamp01 } from '../lib/math';
 /** The WebGPU materials (gpu.ts), passed in by the stage worker for perf profile B. */
 export type GpuKit = typeof import('./gpu');
 
@@ -107,6 +108,8 @@ const VEIL = 0.18;
 const VEIL_FX = 0.3;
 /** Ease out with an overshoot (0..1 → 0..1, peaking a little past 1). */
 const backOut = (t: number) => { const c = 1.9; const u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+/** How much of a value is left after `dt` seconds of decaying at `rate`. */
+const decay = (dt: number, rate: number) => Math.exp(-dt * rate);
 const WORLD_POINTS = 4200;
 // The sky: everything far behind the track (drawn first, so the glass and the tiles cover it).
 const RIBBONS = 7;
@@ -304,6 +307,11 @@ export class Stage3D {
   private lastT = 0;
   private tmp = new THREE.Object3D();
   private tmpColor = new THREE.Color();
+  // Reused every frame (nothing allocated per frame): the pads' screen positions, the point
+  // materials' size uniforms, the note meshes.
+  private padPos = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
+  private pointScales: { value: number }[] = [];
+  private noteMeshes: THREE.InstancedMesh[] = [];
   private tmpV = new THREE.Vector3();
   private ghostNotes: StageNote[] = [];
   private ghostLoop = 0;
@@ -538,6 +546,7 @@ export class Stage3D {
     this.headGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(LW * 1.6, 1.5).rotateX(-Math.PI / 2), basicMat({ map: glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_NOTES);
     this.bodies = new THREE.InstancedMesh(new THREE.BoxGeometry(LW * 0.3, 0.08, 1).translate(0, 0, -0.5), basicMat({ transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }), MAX_NOTES);
     // Tiles draw after every effect, so bursts and sparks never hide a tile.
+    this.noteMeshes = [this.heads, this.headGlow, this.bodies];
     this.heads.renderOrder = 10;
     this.headGlow.renderOrder = 9;
     this.bodies.renderOrder = 9;
@@ -1703,7 +1712,7 @@ export class Stage3D {
     const A = pos.array as Float32Array, B = tgt.array as Float32Array, S = seeds.array as Float32Array;
     // Start from where every point is now (mid-flow too), then aim at the next form.
     for (let i = 0; i < WORLD_POINTS; i++) {
-      const m = this.morph >= 1 ? 1 : Math.min(1, Math.max(0, this.morph * 1.6 - S[i] * 0.6));
+      const m = this.morph >= 1 ? 1 : clamp01(this.morph * 1.6 - S[i] * 0.6);
       for (let j = 0; j < 3; j++) A[i * 3 + j] += (B[i * 3 + j] - A[i * 3 + j]) * m;
     }
     this.formIndex = (this.formIndex + 1) % FORMS.length;
@@ -1839,12 +1848,14 @@ export class Stage3D {
   }
 
   // ---------- projection helpers for DOM overlays and touch ----------
-  /** Screen position (px, relative to the stage) of a lane's receptor. */
-  receptor(lane: number): { x: number; y: number } {
+  /** Screen position (px, relative to the stage) of a lane's receptor, written into `out` if given. */
+  receptor(lane: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
     const v = this.tmpV.set(laneX(lane), 0.1, 0);
     this.world.localToWorld(v);
     v.project(this.camera);
-    return { x: (v.x * 0.5 + 0.5) * this.width, y: (-v.y * 0.5 + 0.5) * this.height };
+    out.x = (v.x * 0.5 + 0.5) * this.width;
+    out.y = (-v.y * 0.5 + 0.5) * this.height;
+    return out;
   }
 
   /** Which lane a screen x (relative to the stage) is over, judged at the hit line. */
@@ -1900,10 +1911,9 @@ export class Stage3D {
     }
 
     // Decays.
-    const k = (rate: number) => Math.exp(-dt * rate);
     for (let l = 0; l < 4; l++) {
-      this.flash[l] *= k(6);
-      this.glow[l] = Math.max(this.press[l] * 0.3, this.glow[l] * k(3.5));
+      this.flash[l] *= decay(dt, 6);
+      this.glow[l] = Math.max(this.press[l] * 0.3, this.glow[l] * decay(dt, 3.5));
       const pu = this.pads[l].uniforms;
       pu.uPress.value += (this.press[l] - pu.uPress.value) * Math.min(1, dt * 20);
       pu.uFlash.value = this.flash[l];
@@ -1916,14 +1926,14 @@ export class Stage3D {
       this.beamMats[l].opacity = this.flash[l] * 0.5;
       this.beams[l].scale.set(0.7 + this.flash[l] * 0.5, 0.5 + this.flash[l] * 0.7, 1);
     }
-    this.beat = Math.max(this.beat * k(5), this.levels.bass * 0.8);
+    this.beat = Math.max(this.beat * decay(dt, 5), this.levels.bass * 0.8);
     this.energyAvg += (this.levels.level - this.energyAvg) * Math.min(1, dt * 0.6);
-    this.build *= k(0.35);
-    this.calm *= k(0.3);
-    this.shake *= k(7);
-    this.kick *= k(4);
-    this.pulse *= k(2.2);
-    this.missFx *= k(5);
+    this.build *= decay(dt, 0.35);
+    this.calm *= decay(dt, 0.3);
+    this.shake *= decay(dt, 7);
+    this.kick *= decay(dt, 4);
+    this.pulse *= decay(dt, 2.2);
+    this.missFx *= decay(dt, 5);
     this.fever += (this.feverTarget - this.fever) * Math.min(1, dt * 2);
     this.stepOverdrive(dt);
     this.stepDrop(dt);
@@ -1940,7 +1950,7 @@ export class Stage3D {
     u.uMiss.value = this.missFx;
     // The walls' light: stretches out (about a third of a second), holds, then fades; fever keeps it on.
     this.wallReach = Math.min(1, this.wallReach + dt * 3);
-    if (this.wallHold > 0) this.wallHold -= dt; else this.wallLit *= k(1.4);
+    if (this.wallHold > 0) this.wallHold -= dt; else this.wallLit *= decay(dt, 1.4);
     const wallLit = this.wallLit;
     for (const w of this.wallMats) {
       w.uniforms.uBeat.value = this.beat; w.uniforms.uFever.value = this.fever;
@@ -1976,7 +1986,8 @@ export class Stage3D {
     this.sky?.update(dt);
     if (this.halfFx) {
       // Points are sized in pixels: half-size layers take half-size points.
-      const scales = this.pointMats.map((m) => (m as THREE.ShaderMaterial).uniforms.uPointScale);
+      if (this.pointScales.length !== this.pointMats.length) this.pointScales = this.pointMats.map((m) => (m as THREE.ShaderMaterial).uniforms.uPointScale);
+      const scales = this.pointScales;
       const px = this.formMat.uniforms.uPx;
       const px0 = px.value;
       for (const sc of scales) sc.value = 0.5;
@@ -1992,7 +2003,8 @@ export class Stage3D {
     }
     if (this.bursts) {
       // Over everything, where the Rive canvases sat: centred on the pads.
-      this.bursts.update(now, [0, 1, 2, 3].map((l) => this.receptor(l)), this.width, this.height);
+      for (let l = 0; l < 4; l++) this.receptor(l, this.padPos[l]);
+      this.bursts.update(now, this.padPos, this.width, this.height);
       this.bursts.render(this.renderer);
     }
   }
@@ -2027,8 +2039,8 @@ export class Stage3D {
         if (len > 0.01) {
           // The bar rises out of the glass the way its tile does, so the two meet at every distance:
           // it starts under the tile and slopes up with the track toward its far end.
-          const y0 = 0.06 + Math.min(1, Math.max(0, -start / L)) * 0.6;
-          const y1 = 0.06 + Math.min(1, Math.max(0, -end / L)) * 0.6;
+          const y0 = 0.06 + clamp01(-start / L) * 0.6;
+          const y1 = 0.06 + clamp01(-end / L) * 0.6;
           m.position.set(x, y0, start);
           m.rotation.set(Math.atan2(y1 - y0, len), 0, 0);
           m.scale.set(n.holding ? 1.35 : 1, 1, Math.hypot(len, y1 - y0));
@@ -2041,11 +2053,11 @@ export class Stage3D {
       }
       if (z0 > 3 || h >= MAX_NOTES) continue;
       // Tiles rise out of the glass far away and settle flat as they approach.
-      const far = Math.min(1, Math.max(0, -z0 / L));
+      const far = clamp01(-z0 / L);
       m.position.set(x, 0.14 + far * 0.6, z0);
       m.rotation.set(-far * 0.45, 0, 0);
       // Pops into being at the far end (with an overshoot), and bounces on the beat.
-      const appear = Math.min(1, Math.max(0, (L + 1 + z0) / (L * 0.1)));
+      const appear = clamp01((L + 1 + z0) / (L * 0.1));
       const sc = (missed ? 0.88 : 1) * backOut(appear) * (1 + this.beat * 0.07);
       m.scale.set(sc, sc * (1 + this.beat * 0.12), sc);
       m.updateMatrix();
@@ -2064,7 +2076,7 @@ export class Stage3D {
     this.heads.count = h;
     this.headGlow.count = h;
     this.bodies.count = b;
-    for (const im of [this.heads, this.headGlow, this.bodies]) {
+    for (const im of this.noteMeshes) {
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
     }
@@ -2246,7 +2258,7 @@ export class Stage3D {
       r.mesh.scale.set(s, s, s);
       // Radius 0.5 s: a ring across the track (wider than a lane) dims until it's past the far end.
       const R = s * 0.5;
-      const over = R > LW * 1.2 ? RING_ON_TRACK + (1 - RING_ON_TRACK) * Math.min(1, Math.max(0, (R - L * 0.85) / (L * 0.3))) : 1;
+      const over = R > LW * 1.2 ? RING_ON_TRACK + (1 - RING_ON_TRACK) * clamp01((R - L * 0.85) / (L * 0.3)) : 1;
       r.mat.opacity = (1 - k) * (1 - k) * 0.75 * over;
     }
   }

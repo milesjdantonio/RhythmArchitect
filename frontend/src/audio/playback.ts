@@ -386,7 +386,7 @@ export function songMelody(song: Song): { t: number; pitch: string; len: number 
 }
 
 /** Fetches and decodes a track once; later calls share the same buffer. */
-export function loadTrack(url: string): Promise<Tone.ToneAudioBuffer> {
+function loadTrack(url: string): Promise<Tone.ToneAudioBuffer> {
   let p = buffers.get(url);
   if (!p) {
     p = Tone.ToneAudioBuffer.fromUrl(url);

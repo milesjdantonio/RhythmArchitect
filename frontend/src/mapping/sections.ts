@@ -19,7 +19,7 @@
 import type { MapReport, SoundEvent } from '../api/types';
 import type { DecodedLevels } from './levels';
 
-export type SectionLabel = 'Intro' | 'Verse' | 'Build' | 'Chorus' | 'Bridge' | 'Break' | 'Outro';
+type SectionLabel = 'Intro' | 'Verse' | 'Build' | 'Chorus' | 'Bridge' | 'Break' | 'Outro';
 
 /** What was heard in one phrase (two bars). */
 export interface PhraseFeatures {
@@ -74,7 +74,7 @@ export interface SongForm {
  * its loudness, drums, singing and sounds, as z-scores, weighted by `busy`); `label`, on top, by its
  * kind; each return of the chorus `growth` more, the last `last`.
  */
-export const FORM = {
+const FORM = {
   // Swept against the human charts of three songs (7 charts, Nov 21): how well our density curve
   // follows theirs (r, Hard and Ultra) went 0.20 with no form → 0.42 with this; the old rank-by-
   // loudness lean 0.27. The loudness counts most (alone 0.38; the drums alone 0.28, the singing
@@ -304,7 +304,7 @@ export function songForm(ph: PhraseFeatures[]): SongForm {
   return { sections, sectionOf, intensity, build, fadeFrom, similarity: sim };
 }
 
-export interface FormInput {
+interface FormInput {
   /** The sounds (automap.ts), with their parts where the song was split. */
   events: Pick<SoundEvent, 'sec' | 'band' | 'strength' | 'midi' | 'part' | 'accent'>[];
   /** Sung syllables' starts (s) and pitches. */

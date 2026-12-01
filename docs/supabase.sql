@@ -1,5 +1,5 @@
--- The song bank's table in Supabase (run once in the project's SQL Editor). See docs/supabase.md
--- and the layout in DATABASE.md: one row per song, the whole song as the app sent it in song_data
+-- The song bank's table in Supabase (run once in the project's SQL Editor). See docs/supabase.md.
+-- One row per song, the whole song as the app sent it in song_data
 -- (charts, best scores, favourite...), its title, artist and date beside it, and its place in the
 -- bank (sort_key, newest first).
 

@@ -70,6 +70,6 @@ export function useSettings(): Settings {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, getSettings);
 }
 
-export const prefersReducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Calm: the setting, the system asking for less motion, or Simple graphics (a still background on a weak chip). */
 export const isCalm = () => current.calm || prefersReducedMotion() || graphicsLevel() === 'simple';

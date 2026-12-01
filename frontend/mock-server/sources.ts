@@ -147,7 +147,7 @@ async function searchVideos(title: string, artist: string, key: string): Promise
 
 // ---------------------------------------------------------------- osu!
 
-export interface FanChart {
+interface FanChart {
   maps: OsuMap[];
   setId: number;
   creator: string;

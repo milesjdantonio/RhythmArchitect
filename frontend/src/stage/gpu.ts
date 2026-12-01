@@ -29,7 +29,7 @@ const {
 
 type N = any;
 type Uniforms = Record<string, { value: any }>;
-export type GpuMaterial = THREE.NodeMaterial & { uniforms: Uniforms };
+type GpuMaterial = THREE.NodeMaterial & { uniforms: Uniforms };
 
 const sq = (x: N) => x.mul(x);
 

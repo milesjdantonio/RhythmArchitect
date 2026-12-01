@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { CHARGE_MS } from '../lib/entrance';
 import { disposeScene } from '../stage/dispose';
+import { clamp01 } from '../lib/math';
 
 const PLANET = 12000;
 const STARS = 2200;
@@ -318,7 +319,7 @@ export class WorldIntro {
       const x = Math.cos(th) * r, z = Math.sin(th) * r;
       pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
       const nv = fbm(x * 1.6 + 7.3, y * 1.6 + 1.1, z * 1.6 - 4.2);
-      const l = Math.min(1, Math.max(0, (nv - 0.53) * 16));
+      const l = clamp01((nv - 0.53) * 16);
       land[i] = l;
       if (l > 0.7 && landList.length < 4000) landList.push(x, y, z);
       seed[i] = rand();
@@ -389,7 +390,7 @@ export class WorldIntro {
         dp[i * 3] = Math.cos(a) * r * 1.25; dp[i * 3 + 1] = (rand() - 0.5) * 0.08 * Math.sqrt(r); dp[i * 3 + 2] = Math.sin(a) * r;
         const b = rand() * Math.PI * 2, d = 6 + rand() * 10;
         df[i * 3] = Math.cos(b) * d; df[i * 3 + 1] = (rand() - 0.5) * d; df[i * 3 + 2] = Math.sin(b) * d;
-        dl[i] = Math.min(1, Math.max(0, 1 - (r - 1.6) / 4.6)) * 0.75; // brighter near the world
+        dl[i] = clamp01(1 - (r - 1.6) / 4.6) * 0.75; // brighter near the world
         ds[i] = rand();
       }
       const dg = new THREE.BufferGeometry();
@@ -615,7 +616,7 @@ export class WorldIntro {
     this.ft += (real - this.ft) * 0.15;
     this.slow = this.ft > 1 / 48 && this.clock > 0.5 ? this.slow + real : 0;
     if (this.slow > 0.35 && this.px > 1) { this.setPixelRatio(Math.max(1, this.px - 0.375)); this.slow = 0; this.ft = 1 / 60; }
-    this.form = Math.min(1, Math.max(0, (this.clock - 0.15) / 1.8));
+    this.form = clamp01((this.clock - 0.15) / 1.8);
     // The launch: charge (0..1, gone again just after the burst), burst (0..1, fast then slowing).
     let charge = 0, burst = 0;
     if (this.since >= 0) {
@@ -714,7 +715,7 @@ export class WorldIntro {
     // The shockwave: two rings opening out of the world, the second a beat behind.
     if (this.since >= CHARGE) {
       const g = this.since - CHARGE;
-      const a = Math.min(1, g / 1.4), b = Math.min(1, Math.max(0, (g - 0.15) / 1.6));
+      const a = Math.min(1, g / 1.4), b = clamp01((g - 0.15) / 1.6);
       const r1 = 1.05 + (1 - Math.pow(1 - a, 3)) * 17, r2 = 1.0 + (1 - Math.pow(1 - b, 2.4)) * 12;
       const u1 = this.shockMats[0].uniforms, u2 = this.shockMats[1].uniforms;
       u1.uA.value = Math.max(0, 1 - a) * Math.min(1, g * 12) * 1.6;

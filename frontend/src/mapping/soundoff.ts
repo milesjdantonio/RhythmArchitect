@@ -13,14 +13,14 @@
 
 import { louderThan } from './levels';
 
-export interface SoundOffTile {
+interface SoundOffTile {
   sec: number;
   lane: number;
   /** When it ends (s): its own time for a tap. */
   end: number;
 }
 
-export interface SoundOffSection {
+interface SoundOffSection {
   /** Its start and end (s), and which music it is (the same group is the same music; nth 0 its first time). */
   from: number;
   to: number;
@@ -28,7 +28,7 @@ export interface SoundOffSection {
   nth: number;
 }
 
-export interface SoundOffInput {
+interface SoundOffInput {
   tiles: SoundOffTile[];
   /** Every bar's first beat (s). */
   downbeats: number[];
@@ -43,7 +43,7 @@ export interface SoundOffInput {
   sections?: SoundOffSection[];
 }
 
-export interface SoundOff {
+interface SoundOff {
   longest: number;
   /** Where the longest stretch starts (s). */
   longestAt: number;
@@ -137,7 +137,7 @@ export function soundOff(o: SoundOffInput): SoundOff {
  * Hard no two gaps in a row of a 1/8 or less, at most 9 trill notes, chords of at most 3. How many
  * times a chart breaks each, by its rows (tiles at one time).
  */
-export interface Criteria { fast: number; runs: number; jacks: number; trills: number; chords: number; rows: number }
+interface Criteria { fast: number; runs: number; jacks: number; trills: number; chords: number; rows: number }
 export const CRITERIA_BEAT = 60 / 180;
 export function criteria(tiles: SoundOffTile[], d: 'easy' | 'medium' | 'hard' | 'ultra'): Criteria {
   const rows: { t: number; lanes: number[] }[] = [];

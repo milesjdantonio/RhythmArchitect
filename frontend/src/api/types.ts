@@ -29,7 +29,7 @@ export interface Chart {
 }
 
 /** Where a song's audio comes from. */
-export interface TrackSource {
+interface TrackSource {
   /**
    * stream  — real audio at `url` (the backend's licensed stream, or a bundled test track).
    * youtube — the song plays in YouTube's embedded player (`videoId`); the app never gets the
@@ -115,7 +115,7 @@ export interface SynthPatch {
 }
 
 /** Quiet backing groove scheduled under the tiles. */
-export interface Backing {
+interface Backing {
   /** Chord roots per bar, e.g. ["A2", "F2", "C3", "G2"], looped. */
   bass: string[];
   /** Drum steps per bar (16 steps). k = kick, s = snare/clap, h = hat, . = rest. */

@@ -8,7 +8,7 @@
 //   II  Eclipse  white and black: white light, the sky drained of colour.
 //   III Prism    every colour at once, turning across the lanes.
 
-export interface OverdriveLook {
+interface OverdriveLook {
   /** Shown in the callout and the HUD. */
   name: string;
   /** The four lanes' hues (degrees), left to right. */
@@ -36,7 +36,7 @@ export const OVERDRIVE_LOOKS: OverdriveLook[] = [
 export const OVERDRIVE_ROMAN = ['', 'I', 'II', 'III'];
 
 /** How fast Prism's colours turn (degrees a second). */
-export const PRISM_SPIN = 120;
+const PRISM_SPIN = 120;
 
 const lookAt = (level: number) => OVERDRIVE_LOOKS[Math.max(1, Math.min(OVERDRIVE_LOOKS.length - 1, level))];
 

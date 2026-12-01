@@ -3,7 +3,7 @@
 // hidden) and when each chunk of sound arrived. No audio. The dev tools offer it as a download
 // ("Download listen log") so a listen can be replayed exactly (capture.ts placeChunks takes it).
 
-export interface ListenLog {
+interface ListenLog {
   version: 1;
   at: string;
   videoId: string;

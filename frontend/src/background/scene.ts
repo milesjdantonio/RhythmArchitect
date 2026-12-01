@@ -34,7 +34,7 @@ import { OVERDRIVE_LOOKS } from '../game/overdrive';
 import { seeded } from '../lib/random';
 
 /** A 2D context on the page or on a worker's OffscreenCanvas (the drawing is the same). */
-export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 /**
  * What the scene needs from wherever it runs: the page (host.ts, attachMain) or the sky worker

@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import type { GpuKit } from './Stage3D';
 
-export const LAYER = { solid: 0, far: 1, near: 2, tiles: 3 } as const;
+const LAYER = { solid: 0, far: 1, near: 2, tiles: 3 } as const;
 
 const COMPOSITE_VERT = /* glsl */ `
   varying vec2 vUv;

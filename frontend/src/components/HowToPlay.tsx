@@ -16,6 +16,7 @@ import { OVERDRIVE_LOOKS } from '../game/overdrive';
 import { keyLabel, laneKeyList, useBinds } from '../lib/keys';
 import { isCalm } from '../lib/settings';
 import { Icon } from './Icon';
+import { clamp01 } from '../lib/math';
 
 // ---- Opening it from anywhere --------------------------------------------------------------
 
@@ -37,7 +38,7 @@ type At = [number, Keyframe];
  */
 function play(el: Element | null | undefined, frames: At[], loop: number, start: number, still: number | null, out: Animation[]) {
   if (!el || typeof el.animate !== 'function') return;
-  const kf = frames.map(([t, k]) => ({ ...k, offset: Math.min(1, Math.max(0, t / loop)) }));
+  const kf = frames.map(([t, k]) => ({ ...k, offset: clamp01(t / loop) }));
   const s = ((start % loop) + loop) % loop;
   const a = el.animate(kf, { duration: loop * 1000, iterations: Infinity, delay: (s - loop) * 1000, fill: 'both' });
   if (still !== null) { a.pause(); a.currentTime = (still % loop) * 1000; }

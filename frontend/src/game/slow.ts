@@ -5,8 +5,8 @@
 // Ask for the log (Download slow moments) rather than guessing which effect costs the frames.
 
 /** A stretch this far under the run's usual frame rate (and under SLOW_FPS) is slow. */
-export const SLOW_SHARE = 0.6;
-export const SLOW_FPS = 50;
+const SLOW_SHARE = 0.6;
+const SLOW_FPS = 50;
 /** What happened this long (ms) before the frames fell counts as "during". */
 const LOOKBACK = 1200;
 /** One moment per this long (ms): a slow stretch is one moment, not one a sample. */
@@ -14,7 +14,7 @@ const COOLDOWN = 2500;
 /** The moments kept. */
 const KEEP = 40;
 
-export interface SlowMoment {
+interface SlowMoment {
   /** Song seconds. */
   song: number;
   /** The page's frames a second and the stage's (its worker's), and the run's usual. */

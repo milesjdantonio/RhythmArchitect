@@ -23,7 +23,7 @@ const learned = new Map<string, number>();
 const keyFor = (song: Song) => `${song.source.url ?? ''}:${song.source.offset ?? 0}:${song.charts.ultra.notes.length}`;
 
 /** What the syncer needs from a decoded track (an AudioBuffer or Tone's wrapper of one). */
-export interface TrackAudio { sampleRate: number; numberOfChannels: number; getChannelData(c: number): Float32Array }
+interface TrackAudio { sampleRate: number; numberOfChannels: number; getChannelData(c: number): Float32Array }
 
 /** Checks a track song's map against its audio (once per song; later calls reuse the answer). */
 export function checkTrack(song: Song, audio: TrackAudio): Check {

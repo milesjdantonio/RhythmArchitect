@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /** localStorage: open the game on Safari anyway (for testing fixes there). */
-export const SAFARI_ANYWAY_KEY = 'rythm-architect:safari-anyway';
+const SAFARI_ANYWAY_KEY = 'rythm-architect:safari-anyway';
 
 /** Whether this Safari has chosen to open the game anyway. */
 export function safariAnyway(): boolean {

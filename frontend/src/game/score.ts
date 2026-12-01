@@ -258,7 +258,7 @@ export function parScore(chart: Pick<Chart, 'notes'>, bpm: number): number {
  * of the best, 95% (1 in 100) 60-83%, 91% (2 in 100) 49-63%, 85% (4 in 100) 32-45%, 80% 22-28%,
  * 70% 12-16%; a run with every tile Perfect and no Overdrive 75-80%.
  */
-export const GRADE_SHARES: [Grade, number][] = [['S', 0.85], ['A', 0.65], ['B', 0.45], ['C', 0.25]];
+const GRADE_SHARES: [Grade, number][] = [['S', 0.85], ['A', 0.65], ['B', 0.45], ['C', 0.25]];
 export function gradeFor(score: number, par: number, failed: boolean): Grade {
   if (failed) return 'F';
   const share = par > 0 ? score / par : 0;
@@ -297,7 +297,7 @@ export function graceTiles(times: number[]): number {
 }
 
 /** How far a hold's recorded time may be off its length, in milliseconds (rounding). */
-export const HOLD_SLACK_MS = 2;
+const HOLD_SLACK_MS = 2;
 
 /**
  * Whether a run could have been played on the chart (backend RunReplay.fits, on the chart as the

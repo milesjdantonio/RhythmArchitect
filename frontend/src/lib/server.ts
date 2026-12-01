@@ -8,14 +8,14 @@ import { useSyncExternalStore } from 'react';
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 /** An awake server answers well within this (the mock at once): until then nothing is said. */
-export const QUICK_MS = 1500;
+const QUICK_MS = 1500;
 /** How long one ask may take (a waking server holds the request), and the pause between asks. */
 const ASK_MS = 8000;
 const PAUSE_MS = 1500;
 /** After this long, it's taking longer than it should: say so and offer to try again. */
-export const GIVE_UP_MS = 180_000;
+const GIVE_UP_MS = 180_000;
 
-export type ServerState = 'checking' | 'up' | 'waking' | 'down';
+type ServerState = 'checking' | 'up' | 'waking' | 'down';
 
 /** `ups`: how many times it has come up (lists that failed while it slept ask again when it does). */
 interface Snapshot { state: ServerState; since: number; ups: number }
@@ -64,7 +64,7 @@ export function startServerWatch() {
 }
 
 /** Try again (after it gave up). */
-export function retryServer() {
+function retryServer() {
   set('waking', performance.now());
   watch();
 }

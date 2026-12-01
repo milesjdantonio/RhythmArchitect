@@ -19,7 +19,7 @@ export const SHAPE = { gamma: 0.4, lo: 0.75, hi: 1.25 };
 /** A drop: a phrase at least this many times as busy as the two before it, and busier than the song's usual. */
 export const DROP_JUMP = 1.45;
 /** A drop by loudness: a phrase at least this many times as loud as the two before it (automap.ts cues use 1.3 by the bar), and louder than the song's usual. */
-export const DROP_LOUD = 1.3;
+const DROP_LOUD = 1.3;
 /** The phrase before a drop builds: its scale is at least this. */
 export const BUILD = 1.1;
 /**
@@ -27,7 +27,7 @@ export const BUILD = 1.1;
  * beat. Only tiles strictly inside it go; the drop's own downbeat stays. Easy only, half a beat,
  * since Nov 21 (E 1, M ¾, H ½ before): the user heard pauses where the music plays.
  */
-export const BREATH: Record<'easy' | 'medium' | 'hard' | 'ultra', number> = { easy: 0.5, medium: 0, hard: 0, ultra: 0 };
+const BREATH: Record<'easy' | 'medium' | 'hard' | 'ultra', number> = { easy: 0.5, medium: 0, hard: 0, ultra: 0 };
 
 /**
  * A busy phrase (scale above 1) lets the easier charts' tiles come closer: their minimum gap is
@@ -58,7 +58,7 @@ export const HOLDS_FREE = 1.05;
  * so the last chorus is the busiest, as people chart it. Ultra plays every note anyway.
  */
 export const GROW = 0.1;
-export const GROW_MAX = 0.25;
+const GROW_MAX = 0.25;
 export const GROW_FROM = 1.05;
 /**
  * How much more a repeat (its `time`: 1 the first) in a phrase of `scale` takes; the pattern's last
@@ -90,7 +90,7 @@ export interface Shape {
 }
 
 /** Bars in a phrase. */
-export const PHRASE_BARS = 2;
+const PHRASE_BARS = 2;
 
 /**
  * The shape of a song from its sounds (seconds) and how a moment (seconds) maps to a phrase index,

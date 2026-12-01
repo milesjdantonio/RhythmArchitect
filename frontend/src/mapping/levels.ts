@@ -7,7 +7,7 @@
 
 import type { SongLevels } from '../api/types';
 
-export const LEVEL_RATE = 30;
+const LEVEL_RATE = 30;
 
 const toB64 = (b: Uint8Array) => {
   let s = '';

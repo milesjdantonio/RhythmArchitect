@@ -12,7 +12,7 @@ import { barOf, beatAt, secAt, type BeatMap } from './beatmap';
 /** Bars per phrase. */
 const PHRASE = 2;
 /** How alike a phrase's sounds must be to an earlier one's (cosine of their fingerprints). */
-export const PHRASE_SIMILAR = 0.9;
+const PHRASE_SIMILAR = 0.9;
 
 export interface Repeats {
   map: BeatMap;

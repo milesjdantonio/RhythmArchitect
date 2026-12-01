@@ -34,7 +34,7 @@ describe("drops from the song's loudness (drops.ts)", () => {
 
 describe('drop zones', () => {
   it('runs a drop from its chorus to the next section, a plain chorus lighter', () => {
-    // Hotline Bling's form (the testing ground's map).
+    // Hotline Bling's form.
     const r = report([
       { label: 'Intro', beat: 0 }, { label: 'Chorus (drop)', beat: 32 }, { label: 'Verse', beat: 88 },
       { label: 'Chorus', beat: 152 }, { label: 'Verse', beat: 216 }, { label: 'Outro', beat: 480 },

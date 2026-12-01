@@ -22,14 +22,14 @@ export interface Syllable {
 }
 
 /** Notes merged into one this many semitones or more apart are a chord (a piano's two hands), not bleed or a slide. */
-export const CHORD_APART = 3;
+const CHORD_APART = 3;
 
 /** Notes starting closer than this to the last syllable's start are part of it (a chord of bleed, a slide). */
-export const MERGE = 0.08;
+const MERGE = 0.08;
 /** The vocal's level must be at least this share of the mix's (RMS, around the start) for a syllable. */
-export const VOICE_SHARE = 0.3;
+const VOICE_SHARE = 0.3;
 /** Notes fainter than this (Basic Pitch's mean activation) aren't sung syllables. */
-export const MIN_AMP = 0.35;
+const MIN_AMP = 0.35;
 
 const WINDOW = 0.06;
 

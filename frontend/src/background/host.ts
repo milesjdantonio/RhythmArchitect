@@ -12,7 +12,7 @@ import { MENU_FPS, perf } from '../lib/perf';
 import { ORDER, cancelFrame, nextFrame } from '../lib/ticker';
 import { SynthScene, type SceneEnv, type SceneEvent } from './scene';
 
-export interface BackdropEls {
+interface BackdropEls {
   base: HTMLCanvasElement;
   sand: HTMLCanvasElement;
   ink: HTMLCanvasElement;

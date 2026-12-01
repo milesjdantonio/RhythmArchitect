@@ -28,9 +28,9 @@ import { SCALES, midiToName, rootIndex } from './theory';
 import { fft } from './fft';
 
 /** A sound counts as pitched (a note) above this harmonic clarity; below it, it's noise (a drum). */
-export const PITCHED_CLARITY = 2.2;
+const PITCHED_CLARITY = 2.2;
 
-export interface AutomapOptions {
+interface AutomapOptions {
   meter?: number;
   /** Key of the track, e.g. "C" and "minor" (names the pitches of chord notes). */
   key?: string;
@@ -53,7 +53,7 @@ export interface AutomapOptions {
 
 /** The parts a song is split into (Demucs's four stems). */
 export type PartName = 'drums' | 'bass' | 'vocals' | 'other';
-export const PART_NAMES: PartName[] = ['drums', 'bass', 'vocals', 'other'];
+const PART_NAMES: PartName[] = ['drums', 'bass', 'vocals', 'other'];
 
 /**
  * The beat tracker's grid is used when its beats keep a steady tempo for at least this share of
@@ -61,15 +61,15 @@ export const PART_NAMES: PartName[] = ['drums', 'bass', 'vocals', 'other'];
  * up to 200 BPM, through a simulated listen, as low as 46% (and the fallback, the onset estimate,
  * reads fast songs at 2/3 of their tempo).
  */
-export const GRID_TRUST = 0.4;
+const GRID_TRUST = 0.4;
 /** Its straight-grid `fit` at least this much means one grid stays on the beat all song long. */
-export const GRID_STRAIGHT = 0.5;
+const GRID_STRAIGHT = 0.5;
 /** The tracker's tempo is fine-tuned only when that puts this much more onset energy on the beats. */
-export const TUNE_GAIN = 1.03;
+const TUNE_GAIN = 1.03;
 /** ...and only when that tempo's beats carry this many times the average phase's onset energy. */
-export const TUNE_CONTRAST = 1.6;
+const TUNE_CONTRAST = 1.6;
 /** ...and a song at least this many beats long. */
-export const TUNE_MIN_BEATS = 60;
+const TUNE_MIN_BEATS = 60;
 
 /** The stretches the grid is checked in, in seconds (each judged by its sounds and its neighbours'). */
 const HOLD_BIN = 4;

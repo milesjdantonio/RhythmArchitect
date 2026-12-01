@@ -10,7 +10,7 @@
 // Pure functions, so tests can run them.
 
 /** Frames a second in the attack envelope (5 ms each). */
-export const ONSET_RATE = 200;
+const ONSET_RATE = 200;
 
 /**
  * How sharply the sound rises at each moment, 0..1, ONSET_RATE frames a second from the start of
@@ -62,7 +62,7 @@ export interface Alignment {
 }
 
 /** Shifts smaller than this aren't worth moving the map for (seconds). */
-export const MIN_SHIFT = 0.008;
+const MIN_SHIFT = 0.008;
 
 /**
  * Where beat 0 lands in the audio. `times` are the tiles (seconds from beat 0), `env` the audio's
@@ -107,11 +107,11 @@ export function alignOffset(times: number[], env: Float32Array, guess: number, r
 }
 
 /** Fewest hits before they say anything about the map. */
-export const MIN_HITS = 20;
+const MIN_HITS = 20;
 /** Hits off by less than this (median, seconds) are the player, not the map. */
-export const MIN_DRIFT = 0.02;
+const MIN_DRIFT = 0.02;
 /** The most one run may move a map (seconds). */
-export const MAX_DRIFT = 0.12;
+const MAX_DRIFT = 0.12;
 
 /**
  * How far the tiles sit from the sound, from where the player's hits landed (seconds early,

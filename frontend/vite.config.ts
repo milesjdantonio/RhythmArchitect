@@ -34,7 +34,7 @@ const config = {
   // Main chunk ≈ 1 MB (React, Tone.js, Rive, Motion; ~280 kB gzipped). three.js is split out and lazy.
   build: { chunkSizeWarningLimit: 1100 },
   // Workers as ES modules, so they can split: the stage worker loads its WebGPU materials
-  // (src/stage/gpu.ts) only when /demo's version B asks for them.
+  // (src/stage/gpu.ts) only when the renderer is WebGPU.
   worker: { format: 'es' as const },
   // ONNX Runtime (the mapping worker's models: src/mapping/ort.ts) and the trained mapper's runtime
   // (src/mapping/ensomi.ts) find their WebAssembly relative to themselves; Vite's dependency

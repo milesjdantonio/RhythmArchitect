@@ -72,10 +72,13 @@ function loop(now: number) {
     if (lost) return;
     throw e;
   }
-  const pads = new Float32Array(8);
-  for (let l = 0; l < 4; l++) { const p = stage.receptor(l); pads[l * 2] = p.x; pads[l * 2 + 1] = p.y; }
+  const pads = new Float32Array(8);  // new each frame: it's transferred with the message
+  for (let l = 0; l < 4; l++) { const p = stage.receptor(l, padAt); pads[l * 2] = p.x; pads[l * 2 + 1] = p.y; }
   scope.postMessage({ type: 'tick', pads, particles: stage.particleCount, res: stage.resolution, at: wall, t: started && carry ? t : -1 } satisfies FromStage, [pads.buffer]);
 }
+
+/** The receptor position each frame is written into (not a new object per lane per frame). */
+const padAt = { x: 0, y: 0 };
 
 // Messages that arrive while the stage is starting (WebGPU starts asynchronously) wait here.
 let pending: ToStage[] | null = null;

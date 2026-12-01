@@ -2,7 +2,7 @@
   "name": "rythm-architect",
   "private": true,
   "version": "0.1.0",
-  "description": "Rhythm Architect: prompt an AI, get a synth song, play it as falling tiles.",
+  "description": "Rhythm Architect: name a real song, the AI maps it into a 4-lane beatmap, play it.",
   "type": "module",
   "scripts": {
     "dev": "vite --configLoader runner",

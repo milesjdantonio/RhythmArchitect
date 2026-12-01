@@ -5,7 +5,7 @@
 
 import { hasWebGpu } from './webgpu';
 
-export const STEM_MODEL_URL = 'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
+const STEM_MODEL_URL = 'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
 const CACHE = 'rythm-architect-models-v1';
 
 /** localStorage switch that turns splitting off (tests set it; a player could too). */

@@ -32,6 +32,7 @@ import type { Syllable } from './voice';
 import { louderThan, type DecodedLevels } from './levels';
 import { phraseFeatures, reportSections, songForm, type SongForm } from './sections';
 import { SHAPE, STRETCH_FLOOR, spacing } from './shape';
+import { clamp01 } from '../lib/math';
 
 type Layer = 'vocals' | 'other' | 'drums' | 'bass';
 type Drum = 'kick' | 'snare' | 'hat';
@@ -282,7 +283,7 @@ const JACK_SOFT = 0.3;
 /** The same note again in its lane no sooner than this (s). */
 const SAME_JACK: Record<Difficulty, number> = { easy: 0.45, medium: 0.3, hard: 0.2, ultra: 0.14 };
 
-export interface LeadInput {
+interface LeadInput {
   bpm: number;
   offset: number;
   events: SoundEvent[];
@@ -747,7 +748,7 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
       // Ultra keeps its lines whole; the section says how much of the part under them comes in (a
       // verse the voice, a chorus the beat with it). The others take a share of it all, by the section.
       const lines = mine.filter((t) => t.ref).length;
-      const want = d === 'ultra' ? (lines + (mine.length - lines) * Math.min(1, Math.max(0, (lean - ULTRA_FILL[0]) / (ULTRA_FILL[1] - ULTRA_FILL[0])))) * share
+      const want = d === 'ultra' ? (lines + (mine.length - lines) * clamp01((lean - ULTRA_FILL[0]) / (ULTRA_FILL[1] - ULTRA_FILL[0]))) * share
         : Math.max(mine.length * share * lean, k.floor * scale * span * lean);
       // Never under STRETCH_FLOOR tiles a second where the section plays (shape.ts): a calm verse
       // leaning low and the star calibration together could thin it to a tile every bar or two.

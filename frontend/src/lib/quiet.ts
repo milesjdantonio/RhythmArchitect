@@ -25,7 +25,7 @@ export function holdQuiet(key: string, on: boolean, { still: wantsStill = true }
 }
 
 /** The menu's sound is held (no song preview, no music). */
-export const isQuiet = () => quiet;
+const isQuiet = () => quiet;
 /** The visuals are held too (the backdrop and the stage preview stay still). */
 export const isStill = () => still;
 

@@ -10,7 +10,7 @@ const TILES = /^[PGELM-]*$/;
 const TOKEN = /[PGELMBOXU]|H\d+;/g;
 
 /** The P G E L M of the tiles are the run's, as many of each. */
-export function sameJudgements(tiles: string, run: string): boolean {
+function sameJudgements(tiles: string, run: string): boolean {
   const count = (letters: string[]) => [...'PGELM'].map((c) => letters.filter((x) => x === c).length).join(',');
   return count([...tiles]) === count((run.match(TOKEN) ?? []).filter((t) => t.length === 1));
 }

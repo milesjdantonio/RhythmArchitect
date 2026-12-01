@@ -4,26 +4,22 @@ import { api } from '../api/client';
 import type { Difficulty, Song } from '../api/types';
 import { learnFromRun } from '../audio/syncer';
 import { COUNT_BEATS, audioLevels, handOverPreview, overdriveSweep, pauseAudio, playbackRate, prepareSong, previewSong, resumeAudio, setDuck, songMelody, songTime, startSong, stopSong, unlockAudio, windDown, type PreviewHandle } from '../audio/playback';
-import { VideoError, YT_STATE, ytDuration, ytIntent, ytLoadedFraction, ytOnState, ytRawTime, ytStarted, ytState } from '../audio/youtube';
-import { LagWatch, connectionInfo } from '../game/lag';
-import { LagCard, type LagView } from '../components/play/LagCard';
+import { VideoError, YT_STATE, ytIntent, ytOnState, ytStarted } from '../audio/youtube';
+import { LagCard } from '../components/play/LagCard';
 import { ComboCallout, type Callout } from '../components/play/ComboCallout';
-import { DevTools, type DevEffect, type DevProbe } from '../components/play/DevTools';
+import { DevTools } from '../components/play/DevTools';
 import { PlayHud, type HudState } from '../components/play/PlayHud';
 import { OverdriveFx, type OverdriveFxHandle } from '../components/play/OverdriveFx';
-import { DropFx, type DropFxHandle } from '../components/play/DropFx';
-import { dropAt, type DropZone } from '../mapping/cues';
-import { songDrops } from '../mapping/drops';
+import { DropFx } from '../components/play/DropFx';
 import { createStore, useStore, type Store } from '../lib/store';
 import { PauseCard, StartCard, type Practice } from '../components/play/PlayCards';
 import { botPlan, type BotMode } from '../game/autoplay';
-import { Icon } from '../components/Icon';
 import { Loader } from '../components/Loader';
 import { Results, type RunResult } from '../components/play/Results';
 import { openHowToPlay } from '../components/HowToPlay';
 import { ControllerLink, type LinkStatus } from '../game/controllerLink';
 import type { PlayState } from '../api/types';
-import { Game, MAX_OVERDRIVE, OVERDRIVE_LENGTH, OVERDRIVE_LOW, fallTime, gradeFor, laneForCode, multiplierFor, type GameEvent, type Judgement } from '../game/engine';
+import { Game, MAX_OVERDRIVE, OVERDRIVE_LENGTH, OVERDRIVE_LOW, fallTime, gradeFor, multiplierFor, type GameEvent, type Judgement } from '../game/engine';
 import { OVERDRIVE_LOOKS, overdriveCss, overdriveHues } from '../game/overdrive';
 import { POINT_SCALE, holdBonus } from '../game/score';
 import { getBinds, keyLabel, laneKeyList, useBinds } from '../lib/keys';
@@ -37,27 +33,25 @@ import { SlowWatch } from '../game/slow';
 import { bus } from '../lib/bus';
 import { href, navigate, parse } from '../lib/router';
 import { getSettings, setSettings, useSettings } from '../lib/settings';
-import { deleteSong, fetchSong, isTestSong, upsert } from '../library/songs';
-import { EASE_OUT } from '../lib/motion';
+import { fetchSong, upsert } from '../library/songs';
 import { frameGate, perf } from '../lib/perf';
 import { ORDER, cancelFrame, nextFrame } from '../lib/ticker';
 import { JudgePool, type JudgePoolHandle } from '../components/play/JudgePool';
 import { forward } from '../background/host';
 import { themeHues } from '../background/themes';
+import { PlayError, PlayOverlays, type Banner } from '../components/play/PlayOverlays';
+import type { Phase } from './play/phase';
+import { useClimb2d } from './play/useClimb2d';
+import { useDropMode } from './play/useDropMode';
+import { useLagWatch } from './play/useLagWatch';
+import { usePlayKeys } from './play/usePlayKeys';
+import { devProbe } from './play/devProbe';
 
-/**
- * resuming: back from the pause, counting 3, 2, 1 before the song carries on. buffering: a
- * YouTube song's video stalled, the game held until enough has loaded; lagging: it keeps stalling,
- * the "your connection is slow" card (game/lag.ts).
- */
-type Phase = 'loading' | 'ready' | 'starting' | 'playing' | 'paused' | 'resuming' | 'buffering' | 'lagging' | 'failing' | 'results' | 'error';
 /** A judgement word's kind. */
 type PopupKind = Judgement | 'hold';
 /** The stage's hit burst and hold glow on one pad. */
 interface BurstHandle { fire(kind: Judgement): void }
 interface HoldHandle { start(): void; end(ok: boolean): void }
-/** Centred over the far end of the lanes: a new section, and the finale (fever = gold). */
-interface Banner { id: number; kind: 'fever' | 'section'; big: string; small?: string }
 
 const JUDGE_TEXT: Record<Judgement, string> = { perfect: 'Perfect', great: 'Great', good: 'Good', miss: 'Miss' };
 const MILESTONE = 25;
@@ -144,13 +138,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
   const pressed = useRef<boolean[]>([false, false, false, false]);
   const flash = useRef<number[]>([0, 0, 0, 0]);
   const beatPulse = useRef(0);
-  // The 2D fallback's climb: when bands of light started up the walls (song seconds), newest last.
-  const climb2d = useRef({ starts: [] as number[], now: 0, level: 0, avg: 0, last: -9 });
-  const addClimb = (delay: number, count: number) => {
-    const c = climb2d.current;
-    for (let k = 0; k < count; k++) c.starts.push(c.now + delay + k * 0.12);
-    if (c.starts.length > 8) c.starts.splice(0, c.starts.length - 8);
-  };
+  const { climb2d, addClimb } = useClimb2d();
   const pointerLane = useRef(new Map<number, number>());
   const bursts = useRef<(BurstHandle | null)[]>([]);
   const holds = useRef<(HoldHandle | null)[]>([]);
@@ -174,14 +162,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
   const slow = useRef(new SlowWatch());
   const lastIntensity = useRef(0);
   const songEnergy = useRef(0);
-  /**
-   * The song's drops (where drop mode plays: the stage's lasers, the edges, the badge), and the one
-   * playing now (-1: none), followed on the song's clock every frame, so pausing, practice loops and
-   * restarts stay right. `level`: the 2D fallback's drop, eased.
-   */
-  const drops = useRef<DropZone[]>([]);
-  const dropNow = useRef({ index: -1, level: 0 });
-  const dropFx = useRef<DropFxHandle>(null);
+  const { dropNow, dropFx, followDrop, endDrop } = useDropMode(song, phase, stage);
 
   const setBot = useCallback((m: BotMode) => {
     botRef.current = m;
@@ -242,23 +223,13 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     };
   }, []);
   useEffect(() => { if (song) bus.emit('hues', song.hues); }, [song]);
-  useEffect(() => { drops.current = song ? songDrops(song) : []; }, [song]);
   useEffect(() => bus.on('beat', ({ downbeat }) => {
     beatPulse.current = 1;
     stage.current?.onBeat(downbeat);
     // 2D fallback: the climb answers accents only (a downbeat louder than the recent music).
     const c = climb2d.current;
     if (downbeat && c.level > c.avg * 1.3 + 0.06 && c.now - c.last > 1.4) { c.last = c.now; addClimb(0, 1); }
-  }), []);
-  useEffect(() => {
-    const offs = [
-      bus.on('cue', ({ kind }) => { if (kind === 'drop') addClimb(0, 3); }),
-      bus.on('section', () => addClimb(0, 2)),
-      bus.on('fever', ({ on }) => { if (on) addClimb(0, 4); }),
-      bus.on('milestone', () => addClimb(0, 3)),
-    ];
-    return () => offs.forEach((o) => o());
-  }, []);
+  }), [climb2d, addClimb]);
   useEffect(() => bus.on('cue', ({ kind, strength }) => stage.current?.cue(kind, strength)), []);
   useEffect(() => bus.on('section', ({ label, index }) => {
     setSection(label);
@@ -374,7 +345,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     setKept(null);
     setPhase('results');
     bus.emit('intensity', g.failed ? 0.05 : 0.5);
-    if (assisted.current || isTestSong(song.id)) { setSaving('skipped'); return; }
+    if (assisted.current) { setSaving('skipped'); return; }
     setSaving('saving');
     setSaveError('');
     // The Map Syncer: hits that were steadily early or late move a YouTube song's map for next time
@@ -400,43 +371,6 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
    * to a halt, the lanes go dark from the outside in and the camera sags (Stage3D.fail); then
    * the results. The frame loop keeps drawing until it's over.
    */
-  /**
-   * Drop mode follows the song's clock: entering a drop sets the stage's lasers and warp going
-   * (Stage3D.setDrop), the sky's wash (the bus), the edges and the badge (DropFx); leaving one ends
-   * them. Back to back drops carry straight on with the next one's strength.
-   */
-  const followDrop = useCallback((t: number) => {
-    if (!song) return;
-    const spb = 60 / song.bpm;
-    const d = dropNow.current;
-    const at = dropAt(drops.current, t / spb);
-    const index = at ? at.index : -1;
-    // (-2: the dev tools' drop mode, held until a real drop comes.)
-    if (index !== d.index && !(d.index === -2 && index === -1)) {
-      d.index = index;
-      const strength = at ? at.zone.strength : 0;
-      stage.current?.setDrop(strength);
-      bus.emit('drop', { strength });
-      if (at) dropFx.current?.enter(strength);
-      else dropFx.current?.exit();
-    }
-    d.level += ((at ? at.zone.strength : d.index === -2 ? 1 : 0) - d.level) * 0.08;
-  }, [song]);
-  /** Out of drop mode at once (a fail, a restart, the results). */
-  const endDrop = useCallback(() => {
-    const d = dropNow.current;
-    d.level = 0;
-    if (d.index === -1) return;
-    d.index = -1;
-    stage.current?.setDrop(0);
-    bus.emit('drop', { strength: 0 });
-    dropFx.current?.exit();
-  }, []);
-  // Off the song (the start card, the results, an error): no drop mode.
-  useEffect(() => {
-    if (phase === 'ready' || phase === 'results' || phase === 'error' || phase === 'loading') endDrop();
-  }, [phase, endDrop]);
-
   const dropSignal = useCallback(() => {
     if (failing.current) return;
     const now = performance.now();
@@ -875,35 +809,8 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
   }, []);
   useEffect(() => () => clearTimeout(resumeTimer.current), []);
 
-  // The video lagging (YouTube songs): a stall holds the game until READY_AHEAD seconds have
-  // loaded ahead, then 3, 2, 1; a long stall, or one soon after another, brings up the card.
-  // Sampled a few times a second while it plays too, so the card knows how fast it loads.
-  const lag = useRef(new LagWatch());
-  const [lagView, setLagView] = useState<LagView | null>(null);
-  const isVideo = song?.source.kind === 'youtube';
-  useEffect(() => {
-    if (!isVideo) return;
-    const id = window.setInterval(() => {
-      const p = phaseRef.current, w = lag.current, now = performance.now();
-      if (p !== 'playing' && p !== 'buffering' && p !== 'lagging' && p !== 'resuming') return;
-      w.sample(now, ytRawTime(), ytLoadedFraction(), ytDuration());
-      if (p === 'playing' && ytState() === YT_STATE.BUFFERING && ytIntent() === 'play' && ytStarted()) {
-        w.startStall(now);
-        void stall();
-        return;
-      }
-      if (p === 'buffering') {
-        if (w.heavy(now)) { w.showCard(); phaseRef.current = 'lagging'; setPhase('lagging'); }
-        else if (w.ready) { w.endStall(now); resume(); }
-      }
-      if (p === 'buffering' || p === 'lagging') {
-        const c = connectionInfo();
-        setLagView({ ahead: w.ahead, rate: w.rate, complete: w.complete, mbps: c?.mbps ?? null, strong: w.strong, mustWait: w.mustWait, cards: w.cards });
-      }
-    }, 250);
-    return () => clearInterval(id);
-  }, [isVideo, stall, resume]);
-  const lagContinue = useCallback(() => { lag.current.endStall(performance.now()); resume(); }, [resume]);
+  // The video lagging (YouTube songs): hold, then the card if it keeps stalling.
+  const { lagView, lagContinue } = useLagWatch({ isVideo: song?.source.kind === 'youtube', phaseRef, setPhase, stall, resume });
 
   // A YouTube song paused from inside its player (or by YouTube) pauses the game too.
   useEffect(() => ytOnState((st) => {
@@ -919,42 +826,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
 
   const toggleDev = useCallback(() => setSettings({ devTools: !getSettings().devTools }), []);
 
-  // Keyboard.
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.code === 'Backquote') { e.preventDefault(); toggleDev(); return; }
-      if ((e.target as HTMLElement)?.closest?.('.devtools')) return;
-      // A dialog open over the start card (How to play) has the keys.
-      if (document.querySelector('dialog[open]')) return;
-      if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
-      const p = phaseRef.current;
-      if (p === 'ready' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); start(chosenPractice.current); return; }
-      if (p === 'results' && e.code === 'KeyR') { restart(); return; }
-      if (p === 'results' && e.code === 'Escape') { navigate(href.song(songId, difficulty)); return; }
-      const b = getBinds();
-      const bound = b.lanes.includes(e.code) || b.overdrive === e.code;
-      // P pauses too, unless it's one of the player's keys.
-      if (e.code === 'Escape' || (e.code === 'KeyP' && !bound)) { if (p === 'playing') pause(); else if (p === 'paused') resume(); else if (p === 'resuming') cancelResume(); return; }
-      if (p === 'paused' && e.code === 'Space') { e.preventDefault(); resume(); return; }
-      if (p !== 'playing' || !game.current) return;
-      if (e.code === b.overdrive) { e.preventDefault(); fireOverdrive(); return; }
-      const lane = laneForCode(e.code, 4, b.lanes, [b.overdrive]);
-      if (lane < 0) return;
-      e.preventDefault();
-      press(lane);
-    };
-    const up = (e: KeyboardEvent) => {
-      if (phaseRef.current !== 'playing') return;
-      const b = getBinds();
-      const lane = laneForCode(e.code, 4, b.lanes, [b.overdrive]);
-      if (lane >= 0) release(lane);
-    };
-    const blur = () => pause();
-    addEventListener('keydown', down);
-    addEventListener('keyup', up);
-    addEventListener('blur', blur);
-    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); };
-  }, [start, restart, pause, resume, cancelResume, press, release, toggleDev, fireOverdrive]);
+  usePlayKeys({ songId, difficulty, phaseRef, game, chosenPractice, start, restart, pause, resume, cancelResume, press, release, toggleDev, fireOverdrive });
 
   // Touch and mouse: each pointer owns the lane it went down in.
   const laneAt = (clientX: number) => {
@@ -978,87 +850,12 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     if (lane !== undefined) release(lane);
   };
 
-  const probe = useMemo<DevProbe>(() => ({
-    game: () => game.current,
-    // The song's clock while a run is on (slowing to a stop as the signal drops); none before or after.
-    time: () => {
-      const p = phaseRef.current;
-      if (failing.current) return failing.current.t;
-      return game.current && (p === 'playing' || p === 'paused' || p === 'starting') ? songTime(beat0.current) : null;
-    },
-    // A stage in a worker: the frames it draws, not the page's loop.
-    fps: () => (stage.current instanceof StageProxy ? stage.current.fps : fps.current.value),
-    slow: () => slow.current,
-    particles: () => stage.current?.particleCount ?? null,
-    offsets: () => offsets.current,
-    renderer: use3d ? '3D' : '2D',
-    fx: (kind: DevEffect) => {
-      const s = stage.current;
-      if (kind === 'milestone') {
-        // Alternates 50 and 100, so both tiers can be seen.
-        const v = (callout?.value ?? 100) === 100 ? 50 : 100;
-        s?.milestone(v); bus.emit('milestone', { combo: v }); setCallout({ id: Date.now(), kind: 'combo', value: v });
-      }
-      else if (kind === 'fever') { const on = !fever.current; fever.current = on; s?.setFever(on); bus.emit('fever', { on }); if (on) setCallout({ id: Date.now(), kind: 'fever', value: 4 }); }
-      else if (kind === 'overdrive') {
-        // Steps the look through the levels (no score): 1, 2, 3, 4, 5, off. Everything a real one
-        // does: the stage, the sky's warp, the screen's flash, the song's whoosh, the callout.
-        const lv = (devOd.current + 1) % (MAX_OVERDRIVE + 1);
-        const was = devOd.current;
-        devOd.current = lv;
-        s?.setOverdriveLow(false);
-        s?.setOverdrive(lv);
-        bus.emit('hues', (lv ? overdriveHues(lv) : null) ?? song?.hues ?? null);
-        bus.emit('overdrive', { level: lv });
-        if (lv) {
-          overdriveSweep(lv);
-          odFx.current?.levelUp(lv);
-          setCallout({ id: Date.now(), kind: 'overdrive', value: lv });
-        } else odFx.current?.end(was, 12345);
-      }
-      // The charge full (the beacons and the cue) and running out (the flicker), on and off.
-      else if (kind === 'odReady') { odReady.current = !odReady.current; s?.setOverdriveReady(odReady.current); setHud((h) => ({ ...h, charge: odReady.current ? 1 : 0 })); }
-      else if (kind === 'odLow') { if (!devOd.current) { devOd.current = 1; s?.setOverdrive(1); bus.emit('hues', overdriveHues(1)); } s?.setOverdriveLow(true); }
-      else if (kind === 'section') { s?.section(true); setBanner({ id: Date.now(), kind: 'section', big: 'Section' }); }
-      else if (kind === 'miss') { for (let l = 0; l < 4; l++) s?.miss(l); bus.emit('miss', { x: 0.5 }); }
-      else if (kind === 'climb') { for (let k = 0; k < 4; k++) s?.climb(0, 1.2, { delay: k * 3 }); }
-      // Drop mode on and off, as a real drop plays it (until the song's own next drop or its end takes over).
-      else if (kind === 'dropMode') {
-        const d = dropNow.current;
-        const on = d.index !== -2;
-        d.index = on ? -2 : -1;
-        const strength = on ? 1 : 0;
-        s?.setDrop(strength);
-        bus.emit('drop', { strength });
-        if (on) { bus.emit('cue', { kind: 'drop', strength: 1 }); dropFx.current?.enter(1); } else dropFx.current?.exit();
-      }
-      else bus.emit('cue', { kind, strength: 1 });
-      // While nothing is playing, show the effect anyway.
-      if (s && phaseRef.current !== 'playing') {
-        const t0 = performance.now();
-        const spin = () => { s.frame(game.current ? songTime(beat0.current) : -4, game.current?.notes ?? []); if (performance.now() - t0 < 1800 && phaseRef.current !== 'playing') requestAnimationFrame(spin); };
-        requestAnimationFrame(spin);
-      }
-    },
-    retime: () => { if (song) stage.current?.setTiming(60 / song.bpm, fallTime(difficulty, song.bpm)); },
-    deleteMap: async () => { await deleteSong(songId); navigate(href.home()); },
+  const probe = useMemo(() => devProbe({
+    song, songId, difficulty, use3d, callout, game, phaseRef, failing, beat0, stage, fps, slow, offsets,
+    fever, devOd, odReady, odFx, dropNow, dropFx, setCallout, setBanner, setHud,
   }), [use3d, song, difficulty, songId, callout]);
 
-  if (phase === 'error') {
-    return (
-      <div className="play-error" role="alert">
-        <motion.div className="play-error-card" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE_OUT }}>
-          <svg className="flatline" viewBox="0 0 240 40" aria-hidden><path d="M0 20 H92 L104 6 L114 32 L122 20 H240" /></svg>
-          <h1>{song?.source.kind === 'youtube' ? "The video won't play" : song ? "The track won't load" : 'Map not found'}</h1>
-          <p className="muted">{error}</p>
-          <div className="play-error-actions">
-            <button type="button" className="btn btn-primary" onClick={() => location.reload()}><Icon name="retry" /> Try again</button>
-            <a className="btn btn-ghost" href={song ? href.song(song.id, difficulty) : href.home()}><Icon name="back" size={16} /> Back</a>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
+  if (phase === 'error') return <PlayError song={song} difficulty={difficulty} error={error} />;
 
   const centre = song ? (anchor(1).x + anchor(2).x) / 2 : innerWidth / 2;
   const hitY = song ? anchor(0).y : innerHeight * 0.8;
@@ -1080,44 +877,9 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
             practice={practice ? `Practice · ${practice.label} · ${Math.round(practice.speed * 100)}%` : undefined} model={modelStore} />
           <ComboCallout callout={callout} step={MILESTONE} />
 
-          <AnimatePresence>
-            {banner && (
-              <motion.div key={banner.id} className={`banner banner-${banner.kind}`} style={{ left: centre, top: banner.kind === 'section' ? hitY * 0.2 : hitY * 0.36 }}
-                initial={{ opacity: 0, scale: banner.kind === 'section' ? 1 : 0.7, x: '-50%', y: '-50%' }}
-                animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
-                exit={pf.uiFx === 'lite'
-                  ? { opacity: 0, scale: banner.kind === 'section' ? 1 : 1.35, x: '-50%', y: '-50%' }
-                  : { opacity: 0, scale: banner.kind === 'section' ? 1 : 1.35, x: '-50%', y: '-50%', filter: 'blur(6px)' }}
-                transition={{ duration: 0.5, ease: EASE_OUT }}>
-                {pf.uiFx === 'lite'
-                  // Lite (profile B): final spacing, tightening by scale (no layout every frame).
-                  ? <motion.span className={`banner-big ${banner.big.length > 6 ? 'is-wide' : ''}`} style={{ letterSpacing: banner.big.length > 6 ? '0.2em' : '0.4em', display: 'inline-block' }} initial={{ scaleX: banner.big.length > 6 ? 1.5 : 1.6 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, ease: EASE_OUT }}>{banner.big}</motion.span>
-                  : <motion.span className={`banner-big ${banner.big.length > 6 ? 'is-wide' : ''}`} initial={{ letterSpacing: '0.9em' }} animate={{ letterSpacing: banner.big.length > 6 ? '0.2em' : '0.4em' }} transition={{ duration: 0.9, ease: EASE_OUT }}>{banner.big}</motion.span>}
-                {banner.small && <span className="banner-small">{banner.small}</span>}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           <JudgePool ref={judgePool} />
-
-          <AnimatePresence>
-            {count !== null && (phase === 'playing' || phase === 'resuming') && (
-              <motion.div key={count} className="countdown" initial={{ opacity: 0, scale: 1.5 }} animate={{ opacity: 1, scale: 1 }} exit={pf.uiFx === 'lite' ? { opacity: 0, scale: 0.8 } : { opacity: 0, scale: 0.8, filter: 'blur(8px)' }} transition={{ duration: 0.3, ease: EASE_OUT }}
-                style={{ left: centre, top: hitY * 0.42, x: '-50%', y: '-50%' }}>
-                <span>{count === 0 ? 'Go' : count}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <AnimatePresence>
-            {phase === 'failing' && (
-              <motion.div key="signal" className="signal-lost" aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.5 } }}
-                style={{ '--fail-s': `${FAIL_SECONDS}s`, top: hitY * 0.46 } as React.CSSProperties}>
-                <span className="signal-line" />
-                <span className="signal-word">Signal lost</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <PlayOverlays banner={banner} count={count} showCount={phase === 'playing' || phase === 'resuming'} failing={phase === 'failing'}
+            centre={centre} hitY={hitY} lite={pf.uiFx === 'lite'} />
 
           {devTools && (
             <DevTools song={song} difficulty={difficulty} probe={probe} bot={bot} onBot={setBot} section={section} onClose={toggleDev} />
@@ -1155,7 +917,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
 }
 
 /** What the controller (main.Main on the server) last said, and whether it's reviewing. */
-export type ModelView = { state: PlayState | null; status: LinkStatus } | null;
+type ModelView = { state: PlayState | null; status: LinkStatus } | null;
 
 /** The Overdrive layer, fed by the run panel's store (so only it re-renders with the numbers). */
 function LiveOverdriveFx({ odFx, store, playing, keyName }: { odFx: React.Ref<OverdriveFxHandle>; store: Store<HudState>; playing: boolean; keyName: string }) {

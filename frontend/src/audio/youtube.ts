@@ -217,7 +217,7 @@ export function ytPause() { intent = 'pause'; player?.pauseVideo(); }
 export function ytResume() { intent = 'play'; player?.playVideo(); }
 
 /** The speeds YouTube's player offers (what it has said, or its usual list). */
-export const YT_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const YT_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 /**
  * The video's speed (practice mode slows it): snapped to the nearest speed the player offers, and
@@ -248,7 +248,7 @@ export const ytDuration = () => player?.getDuration() || 0;
 /** The share of the video loaded so far (0..1; 1 when the player can't say). */
 export const ytLoadedFraction = () => { const f = player?.getVideoLoadedFraction?.(); return typeof f === 'number' && Number.isFinite(f) ? f : 1; };
 export const ytIntent = () => intent;
-export const ytCued = () => cued;
+const ytCued = () => cued;
 export function ytSetVolume(v: number) {
   volume = Math.round(Math.max(0, Math.min(100, v)));
   player?.setVolume(volume);

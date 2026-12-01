@@ -12,12 +12,12 @@ export const READY_AHEAD = 5;
 /** A stall longer than this (ms) brings up the card... */
 export const HEAVY_MS = 3000;
 /** ...as does a stall within this long (ms) of the last one ending. */
-export const AGAIN_MS = 60_000;
+const AGAIN_MS = 60_000;
 /** The card this many times: its Continue waits for a strong connection. */
 export const CARDS_BEFORE_WAIT = 3;
 /** Strong: this far ahead (s), loading at least STRONG_RATE times as fast as the song plays (or all of it loaded). */
 export const STRONG_AHEAD = 15;
-export const STRONG_RATE = 1.3;
+const STRONG_RATE = 1.3;
 /** Loading speed is measured over this long (ms). */
 const RATE_WINDOW = 4000;
 

@@ -12,7 +12,7 @@
 import { DIFFICULTIES, type Chart, type ChartNote, type Difficulty, type MapReport, type NewSong } from '../api/types';
 import { RULES } from './charts';
 
-export interface OsuTiming {
+interface OsuTiming {
   ms: number;
   /** Milliseconds per beat (uninherited), or a negative speed multiplier (inherited, -100 = 1x). */
   beatLength: number;
@@ -21,7 +21,7 @@ export interface OsuTiming {
   kiai: boolean;
 }
 
-export interface OsuObject {
+interface OsuObject {
   x: number;
   ms: number;
   type: number;
@@ -105,7 +105,7 @@ export function parseOsu(text: string): OsuMap {
 }
 
 /** A tile in the fan chart's time: milliseconds into its audio, on one of four lanes. */
-export interface FanNote {
+interface FanNote {
   ms: number;
   lane: number;
   endMs?: number;
@@ -210,7 +210,7 @@ function strength(t: number, meter: number, hold: boolean, chord: number) {
  * long; Hard taps under holds).
  * Nothing is moved or added: every tile is still one the fan placed on a sound.
  */
-export function shapeChart(notes: ChartNote[], difficulty: Difficulty, bpm: number, meter: number): Chart {
+function shapeChart(notes: ChartNote[], difficulty: Difficulty, bpm: number, meter: number): Chart {
   const rule = RULES[difficulty];
   if (difficulty === 'ultra') return { difficulty, lanes: 4, notes };
   const f = bpm > 150 ? rule.fast[0] : bpm > 125 ? rule.fast[1] : 1;
@@ -272,7 +272,7 @@ export function huesFor(name: string): [number, number] {
   return [a, (a + 80) % 360];
 }
 
-export interface FanSongOptions {
+interface FanSongOptions {
   title: string;
   artist: string;
   videoId: string;

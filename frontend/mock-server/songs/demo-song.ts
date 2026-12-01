@@ -95,7 +95,7 @@ function buildChart(difficulty: Difficulty): Chart {
   return { difficulty, lanes, notes };
 }
 
-export const DEMO_SONG_ID = 'demo-neon-blueprint';
+const DEMO_SONG_ID = 'demo-neon-blueprint';
 const DEMO_SECTIONS = [{ label: 'Intro', beat: 0 }, { label: 'Verse', beat: 16 }, { label: 'Chorus', beat: 32 }, { label: 'Drop', beat: 48 }, { label: 'Outro', beat: 64 }];
 
 export function demoSong(): Song {

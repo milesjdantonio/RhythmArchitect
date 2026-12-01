@@ -20,7 +20,7 @@ export interface Practice { from: number; to: number; label: string; speed: numb
  * The practice speeds: the ones YouTube's player has (between half and full speed), the same for
  * every song, so a YouTube song plays at exactly the speed its tiles fall at.
  */
-export const PRACTICE_SPEEDS = [0.5, 0.75, 1];
+const PRACTICE_SPEEDS = [0.5, 0.75, 1];
 
 /** The shortest loop, in seconds. */
 const MIN_LOOP = 3;
@@ -29,7 +29,7 @@ const MIN_LOOP = 3;
  * A practice loop from `a` to `b` (seconds): the whole beats it covers (the start's beat to the
  * end's), labelled by its times.
  */
-export function practiceLoop(song: Song, a: number, b: number, speed: number): Practice {
+function practiceLoop(song: Song, a: number, b: number, speed: number): Practice {
   const spb = 60 / song.bpm;
   const from = Math.max(0, Math.floor(a / spb));
   const to = Math.max(from + 1, Math.min(Math.ceil(song.lengthBeats), Math.ceil(b / spb)));

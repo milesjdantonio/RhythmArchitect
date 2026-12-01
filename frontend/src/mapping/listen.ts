@@ -11,6 +11,7 @@
 import { YT_STATE, ytCue, ytOnError, ytPause, ytPlayFrom, ytRawTime, ytState, ytTime } from '../audio/youtube';
 import { unlockAudio } from '../audio/playback';
 import type { AutomapResult } from './automap';
+import { computeLevels } from './levels';
 import type { FromMapper, ToMapper } from './listen.worker';
 import type { ChartProgress, SongLevels } from '../api/types';
 import type { Trained, TrainedStage } from './ensomi';
@@ -18,7 +19,7 @@ import { Placer, chooseRecording, findTick, missLimit, place, type Chunk, type M
 import { logChunk, logMark, newListenLog, saveListenLog } from './listenLog';
 
 /** Why listening failed ('gaps': it ran, but too much of the song never reached the recording). */
-export type ListenFailure = 'unsupported' | 'declined' | 'no-audio' | 'silent' | 'stopped' | 'video' | 'gaps';
+type ListenFailure = 'unsupported' | 'declined' | 'no-audio' | 'silent' | 'stopped' | 'video' | 'gaps';
 
 export class ListenError extends Error {
   constructor(message: string, readonly reason: ListenFailure) { super(message); }
@@ -129,7 +130,7 @@ export interface Heard {
   placement?: string;
 }
 
-export interface ListenOptions {
+interface ListenOptions {
   videoId: string;
   /** Length of the video, if known (else read from the player). */
   seconds?: number;
@@ -328,7 +329,7 @@ export interface Mapped {
   trained?: Promise<Trained | { failed: string }>;
 }
 
-export interface MapOptions {
+interface MapOptions {
   split?: boolean;
   /** The recording's two channels (Heard.stereo): the song splitter takes them. */
   stereo?: [Float32Array, Float32Array];
@@ -355,8 +356,8 @@ export function mapHeard(pcm: Float32Array, sr: number, opts: MapOptions = {}): 
       worker = new Worker(new URL('./listen.worker.ts', import.meta.url), { type: 'module' });
     } catch {
       // No workers: map on the page (it pauses for a second or two), without the models.
-      Promise.all([import('./automap'), import('./levels')])
-        .then(([a, l]) => resolve({ result: a.automap(pcm, sr), levels: l.computeLevels(pcm, sr) }))
+      import('./automap')
+        .then((a) => resolve({ result: a.automap(pcm, sr), levels: computeLevels(pcm, sr) }))
         .catch(reject);
       return;
     }

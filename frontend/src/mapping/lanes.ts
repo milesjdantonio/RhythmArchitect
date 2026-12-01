@@ -27,7 +27,7 @@ interface Flow {
   spread: number;
 }
 
-export const FLOW: Record<Difficulty, Flow> = {
+const FLOW: Record<Difficulty, Flow> = {
   easy: { jack: 0.6, jackCost: 4, jump: 0.45, run: 3, far: 1.2, spread: 0.4 },
   medium: { jack: 0.45, jackCost: 3, jump: 0.3, run: 4, far: 1, spread: 0.22 },
   hard: { jack: 0.3, jackCost: 2, jump: 0.25, run: 6, far: 0.7, spread: 0.15 },
@@ -39,9 +39,9 @@ const JUMP_COST = 1.5;
 const REPEAT_COST = 0.8;
 const RECENT = 8;
 /** A tile in a repeated phrase off its twin's lane (the tile at its place in the phrase it repeats: repeats.ts). */
-export const TWIN_COST = 1.6;
+const TWIN_COST = 1.6;
 /** A step against the tune: the pitch goes up (by CONTOUR_STEP semitones or more) and the lane left, or down and right. */
-export const CONTOUR_COST = 0.35;
+const CONTOUR_COST = 0.35;
 const CONTOUR_STEP = 2;
 const CONTOUR_GAP = 0.6;
 
@@ -62,9 +62,9 @@ const FIGURE_EVEN = 0.25;
 const FIGURE_SAME = 0.5;
 /** The second gap against the first, for a swung figure. */
 const SWING: [number, number] = [0.45, 2.2];
-export const FIGURE_AGAINST = 1.0;
+const FIGURE_AGAINST = 1.0;
 const FIGURE_STAY = 0.6;
-export const FIGURE_TRILL = 0.8;
+const FIGURE_TRILL = 0.8;
 
 type Figure = { kind: 'run'; dir: number } | { kind: 'trill' };
 
@@ -117,7 +117,7 @@ export function figuresOf(rows: { t: number; pitch: number | null }[]): (Figure 
 }
 
 /** What lane flow can go by beyond the tiles' times: a tile's twin (already flowed: it comes earlier), a tile's pitch (MIDI). */
-export interface FlowHints<T> {
+interface FlowHints<T> {
   twin?: (n: T) => T | undefined;
   pitch?: (n: T) => number | null;
   /** What figures are found by (figuresOf), when not the pitch: e.g. drums by their brightness. */

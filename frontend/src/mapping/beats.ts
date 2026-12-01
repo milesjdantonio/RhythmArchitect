@@ -115,7 +115,7 @@ export function peaks(logits: Float32Array): number[] {
 /** ONNX Runtime (ort.ts), passed in so this file stays free of it until it's used. */
 type Ort = typeof import('onnxruntime-web/webgpu');
 
-export interface TrackOptions {
+interface TrackOptions {
   /** The site's models folder. */
   base?: string;
   /** The model file in it. */

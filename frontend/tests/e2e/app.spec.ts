@@ -514,19 +514,6 @@ test.describe('Rhythm Architect', () => {
     }
   });
 
-  test('the testing ground shows each song mapped two ways, each playable', async ({ page }) => {
-    await skipIntro(page);
-    await fakeYouTube(page);
-    await page.goto('/#/testingGround');
-    await expect(page.getByRole('heading', { name: 'Testing ground' })).toBeVisible();
-    for (const song of ['Open Your Eyes', 'Hotline Bling']) for (const way of ['Before', 'Now']) {
-      const card = page.getByRole('region', { name: `${song}: ${way}` });
-      await expect(card).toContainText(/Medium\s*\d+ tiles/);
-    }
-    await page.getByRole('button', { name: 'Play Medium: Open Your Eyes: Now' }).click();
-    await expect(page).toHaveURL(/#\/play\/test-oye-now\/medium$/);
-  });
-
   test('favourites a song and finds it in the favourites drop-down', async ({ page }) => {
     await skipIntro(page);
     await page.goto('/#/song/builtin-the-restless-stacks');
@@ -591,7 +578,8 @@ test.describe('Rhythm Architect', () => {
     const results = page.getByRole('dialog', { name: /Full combo|Flawless build|Song cleared/ });
     await expect(results).toBeVisible({ timeout: 70_000 });
     await expect(results.getByText('Autoplay run: not saved.')).toBeVisible();
-    await expect(results.locator('.grade')).toHaveText('S');
+    // Autoplay never sets off Overdrive, and the grade is against a perfect run that does: A, not S.
+    await expect(results.locator('.grade')).toHaveText('A');
   });
 
   test('dev tools delete a mapped song', async ({ page }) => {

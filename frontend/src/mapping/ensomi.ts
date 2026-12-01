@@ -86,9 +86,9 @@ export interface Trained {
 }
 
 /** A beat grid: tempo, the seconds into the audio of a downbeat, beats per bar. */
-export interface BeatGrid { bpm: number; offset: number; meter: number }
+interface BeatGrid { bpm: number; offset: number; meter: number }
 
-export interface TrainedOptions {
+interface TrainedOptions {
   base: string;
   /** The song's grid (from the onset mapper): tiles are placed in beats from `offset`. */
   bpm: number;
@@ -412,7 +412,7 @@ export function soundShift(objects: { start_ms: number }[], events: { sec: numbe
 const FOLLOW = 0.3;
 
 /** The song's beat map and repeated phrases, found once for all its charts. */
-export interface Placed { map: BeatMap | null; repeats: Repeats | null }
+interface Placed { map: BeatMap | null; repeats: Repeats | null }
 
 /**
  * Everything the model's tiles are placed by, found once: the beat map (from the beat tracker's
@@ -465,7 +465,7 @@ function onGrid(sec: number, on: Placing, map: BeatMap | null): number {
 }
 
 /** A tile within this (s) of a syllable is on it. */
-export const ON_SYLLABLE = 0.05;
+const ON_SYLLABLE = 0.05;
 /** A syllable's tile keeps this far (s) from any other tile's start. */
 const SYLLABLE_GAP = 0.09;
 /** A syllable held this long (s, and an 8th or more) is a hold. */
@@ -534,7 +534,7 @@ export function easierCharts(model: ChartNote[], o: Pick<TrainedOptions, 'bpm' |
  * Makes one difficulty from the model's chart (`scale` times KEEP's share and rate: calibrate's
  * dial), everything about the song worked out once.
  */
-export function thinner(model: ChartNote[], o: Pick<TrainedOptions, 'bpm' | 'offset' | 'events' | 'onGrid' | 'voice' | 'meter' | 'barEnergy'>, placed?: Placed): (d: Difficulty, scale?: number) => Chart {
+function thinner(model: ChartNote[], o: Pick<TrainedOptions, 'bpm' | 'offset' | 'events' | 'onGrid' | 'voice' | 'meter' | 'barEnergy'>, placed?: Placed): (d: Difficulty, scale?: number) => Chart {
   const spb = 60 / o.bpm;
   const map = placed?.map ?? null, repeats = placed?.repeats ?? null;
   const events = [...o.events].sort((a, b) => a.sec - b.sec);
@@ -631,7 +631,7 @@ export function thinner(model: ChartNote[], o: Pick<TrainedOptions, 'bpm' | 'off
 // spacing: on Open Your Eyes' busy phrases 7.5 → 10.8 tiles, 13% more in all), and the user chose
 // a harder Easy for it ("Easy can be made harder for this change"); at 0.95 the calibration would
 // thin that back out of the whole chart.
-export const EASY_STARS = 1.05;
+const EASY_STARS = 1.05;
 /**
  * The song's own lines (leadline.ts) start the ladder higher, and calibrate further: the user, Nov
  * 21 night: "you can raise hard but also raise medium and easy to make the jump lighter". On the 8
@@ -648,13 +648,13 @@ const LEAD_SCALE: [number, number] = [0.7, 2];
 const MIN_STEP = 1.15;
 
 /** The star targets of a song whose Ultra is rated `ultra`: Easy at `easy`, even steps from it to Ultra. */
-export function starTargets(ultra: number, easy = EASY_STARS): Record<Exclude<Difficulty, 'ultra'>, number> {
+function starTargets(ultra: number, easy = EASY_STARS): Record<Exclude<Difficulty, 'ultra'>, number> {
   const r = Math.max(1.1, Math.cbrt(ultra / easy));
   return { easy, medium: easy * r, hard: easy * r * r };
 }
 
 /** A chart's star rating (beats from `offset`, `bpm`), by the runtime's `starRating`. */
-export type RateChart = (chart: { duration_ms: number; objects: { lane: number; start_ms: number; end_ms?: number }[] }) => Promise<number>;
+type RateChart = (chart: { duration_ms: number; objects: { lane: number; start_ms: number; end_ms?: number }[] }) => Promise<number>;
 export async function chartStars(notes: ChartNote[], g: { bpm: number; offset: number }, rate: RateChart): Promise<number> {
   if (!notes.length) return 0;
   const spb = 60 / g.bpm;

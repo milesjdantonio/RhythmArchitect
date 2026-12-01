@@ -46,7 +46,7 @@ async function sheetTexture(blob: Blob): Promise<THREE.Texture> {
 
 /** Bake settings, shared with the bake page. */
 export const BAKE = { frame: 128, fps: 30, cols: 32 };
-export interface BakeClip { start: number; count: number; loop: boolean }
+interface BakeClip { start: number; count: number; loop: boolean }
 export interface BakeSheet { rows: number; clips: Record<string, BakeClip> }
 export type BurstKind = 'perfect' | 'great' | 'good' | 'miss';
 
@@ -79,6 +79,8 @@ export class Bursts {
   private sheets: Partial<Record<'hit' | 'hold', { tex: THREE.Texture; meta: BakeSheet }>> = {};
   private hits: Slot[] = [];
   private holds: Slot[] = [];
+  /** Hold under hit, the order they're stepped in (kept, not built each frame). */
+  private lists = [this.holds, this.hits];
   private holding = [false, false, false, false];
   /** Ready once both sheets have loaded; until then nothing draws (the stage's sparks still do). */
   ready = false;
@@ -174,7 +176,7 @@ export class Bursts {
     this.camera.right = W;
     this.camera.bottom = -H;
     this.camera.updateProjectionMatrix();
-    for (const list of [this.holds, this.hits]) {
+    for (const list of this.lists) {
       for (let l = 0; l < list.length; l++) {
         const s = list[l];
         const c = s.clip;

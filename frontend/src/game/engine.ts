@@ -25,7 +25,7 @@ const GAIN: Record<Judgement, number> = { perfect: 0.011, great: 0.007, good: 0.
  * (score.ts STRAY_CHARGE): mashing the keys can't clear a song. Not counted before the first tile
  * is close or after the last has passed.
  */
-export const STRAY_DRAIN = 0.03;
+const STRAY_DRAIN = 0.03;
 /** Overdrive is "running out" with this many tiles left (a quarter of its length). */
 export const OVERDRIVE_LOW = 12;
 const STRAY_QUIET = 1;
@@ -39,7 +39,7 @@ const HOLD_GRACE = 0.14;
  */
 export const TRAVEL: Record<Difficulty, number> = { easy: 1.75, medium: 1.5, hard: 1.28, ultra: 1.08 };
 /** The tempo the fall times are set at. */
-export const TRAVEL_BPM = 120;
+const TRAVEL_BPM = 120;
 /** How much the tempo moves the speed: a song twice as fast falls 2^0.4 = 1.32 times as fast. */
 const TEMPO_PULL = 0.4;
 /** The tempo's pull is kept within these (a very slow or very fast song). */
@@ -89,7 +89,7 @@ export type GameEvent =
   | { type: 'overdriveHeld' }
   | { type: 'fail' };
 
-export interface Stats {
+interface Stats {
   score: number;
   combo: number;
   maxCombo: number;

@@ -1,6 +1,6 @@
 // A tiny event bus so the game and audio can make the background react without prop drilling.
 
-export interface BusEvents {
+interface BusEvents {
   /** A beat of the song. `downbeat` is the first beat of a bar. */
   beat: { downbeat: boolean };
   /** A tile was hit. `lane` 0..1 position across the playfield. */

@@ -1,7 +1,7 @@
 // The backdrop's colours, chosen in Settings: Dynamic follows the song on stage (its hues, a new
 // palette each section, Overdrive's colours), the others hold one pair of hues everywhere.
 
-export interface BackdropTheme {
+interface BackdropTheme {
   id: string;
   name: string;
   /** The two hues it holds, or null to follow the song. */

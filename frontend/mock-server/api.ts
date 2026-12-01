@@ -44,7 +44,7 @@ type Next = (err?: unknown) => void;
 
 const MAX_FIELD = 120;
 
-export function searchSongs(songs: Song[], title: string, artist: string): SongSummary[] {
+function searchSongs(songs: Song[], title: string, artist: string): SongSummary[] {
   return songs
     .map((s) => {
       const t = searchMatch(s.title, title), a = searchMatch(s.artist, artist);
@@ -72,7 +72,7 @@ export function librarySongs(songs: Song[]): SongSummary[] {
   return sortAtoZ(songs).map(summary);
 }
 
-export function favoriteSongs(songs: Song[], q: string): SongSummary[] {
+function favoriteSongs(songs: Song[], q: string): SongSummary[] {
   const query = norm(q);
   return songs
     .filter((s) => s.favorite && (!query || searchMatch(s.title, q) > 0 || searchMatch(s.artist, q) > 0))
@@ -81,7 +81,7 @@ export function favoriteSongs(songs: Song[], q: string): SongSummary[] {
 }
 
 /** What's wrong with a song the browser mapped, or null if it can be saved. */
-export function checkNewSong(b: NewSong): string | null {
+function checkNewSong(b: NewSong): string | null {
   if (!b || typeof b !== 'object') return 'Expected a song';
   if (typeof b.title !== 'string' || !b.title.trim() || b.title.length > MAX_FIELD) return 'The song needs a title';
   if (typeof b.artist !== 'string' || b.artist.length > MAX_FIELD) return 'Bad artist';
@@ -104,7 +104,7 @@ export function checkNewSong(b: NewSong): string | null {
   return null;
 }
 
-export interface MockApiOptions {
+interface MockApiOptions {
   file: string;
   /** Multiplies the simulated network delay. 0 makes it instant (used by tests). */
   speed?: number;

@@ -95,18 +95,18 @@ export function videoScore(v: { title: string; channel: string; seconds?: number
 }
 
 /** Words in a video's title that say it isn't a song, whatever else it says (unless the player typed them). */
-export const NOT_A_SONG = ['reaction', 'reacts', 'tutorial', 'how to', 'lesson', 'podcast', 'gameplay', 'walkthrough', 'let s play',
+const NOT_A_SONG = ['reaction', 'reacts', 'tutorial', 'how to', 'lesson', 'podcast', 'gameplay', 'walkthrough', 'let s play',
   'unboxing', 'full album', 'compilation', 'playlist', 'hours', '1 hour', 'livestream', 'live stream', 'asmr', 'prank', 'speedrun',
   'stream highlights'];
 /** Words that say it probably isn't, unless something marks it as music (songs are called "Breakdown" or "Good News" too). */
-export const MAYBE_NOT_A_SONG = ['review', 'interview', 'vlog', 'trailer', 'teaser', 'documentary', 'explained', 'breakdown',
+const MAYBE_NOT_A_SONG = ['review', 'interview', 'vlog', 'trailer', 'teaser', 'documentary', 'explained', 'breakdown',
   'behind the scenes', 'highlights', 'episode', 'meme', 'analysis', 'news', 'podcast clip'];
 /** Signs a video is a song: how song uploads are titled. */
 const MUSIC_SIGNS = /\b(official (music )?video|official audio|official lyric video|lyric video|lyrics|visuali[sz]er|audio|ft|feat|prod)\b/;
 /** YouTube's Music category. */
 export const MUSIC_CATEGORY = '10';
 /** Songs are between these lengths (seconds). */
-export const SONG_SECONDS = { min: 45, max: 900 };
+const SONG_SECONDS = { min: 45, max: 900 };
 
 const has = (t: string, w: string) => new RegExp(`\\b${w}\\b`).test(t);
 const what = (w: string) => (w === 'hours' || w === '1 hour' ? 'long loop' : w === 'let s play' ? "let's play" : w.replace(/s$/, ''));

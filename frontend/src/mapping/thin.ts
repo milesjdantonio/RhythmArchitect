@@ -123,7 +123,7 @@ const ANTICIPATION_MARGIN = 0.05;
  * tiles on a sung syllable to 47% at weight 1 and 59% / 53% at 2, Medium 30% → 53% / 28% → 43%,
  * with the same stars and ladder steps; rows nobody sings over weigh as before.
  */
-export const SUNG = { weight: 2 };
+const SUNG = { weight: 2 };
 
 /** What a row weighs extra (or less) for being kept (left out) where the phrase it repeats kept (left out) its twin. */
 const TWIN_KEEP = 0.6;

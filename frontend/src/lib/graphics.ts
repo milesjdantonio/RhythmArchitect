@@ -13,8 +13,7 @@
 
 import { getSettings } from './settings';
 
-export type GraphicsLevel = 'full' | 'light' | 'simple';
-export type GraphicsSetting = 'auto' | GraphicsLevel;
+type GraphicsLevel = 'full' | 'light' | 'simple';
 
 let detected: { level: GraphicsLevel; why: string } | null = null;
 

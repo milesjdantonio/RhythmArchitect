@@ -30,7 +30,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Used by {@link SongStore} when {@code SUPABASE_URL} and {@code SUPABASE_SERVICE_KEY} are set
  * (see docs/supabase.md); otherwise the bank stays a JSON file.
  *
- * <p>One row per song (the layout in DATABASE.md): its id, title, artist and when it was added,
+ * <p>One row per song (the table in docs/supabase.sql): its id, title, artist and when it was added,
  * the song as the app sent it ({@code song_data}, jsonb, every field kept) and a sort key (newest
  * first). It goes through Supabase's REST API (PostgREST) with the
  * service key, which stays on the server: the browser never talks to Supabase. No libraries:
