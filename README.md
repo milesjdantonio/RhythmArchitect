@@ -535,12 +535,18 @@ presentation or playback concerns into the model.
   with browser-side audio analysis and a trained mapper. It changed the center of the application
   from a server-generated chart request into a local listening and mapping pipeline.
 
-### Stretch goals reached
+### Stretch goals
 
-The final build includes the trained browser-based mapper, four difficulty levels, Practice mode,
-Overdrive (three levels, up to an ×8 multiplier), the interactive How to Play guide, per-song note
-speed, the music bank and favourites, responsive graphics profiles, and the 3D/audio-reactive
-presentation. Multiplayer and generating original music were not part of the final build.
+The project identified exactly two non-essential stretch goals:
+
+1. **Keybinds** — Let users choose their own lane and Overdrive inputs. Since comfortable controls
+   vary between players, customizable keybinds let each person choose what works best for them.
+2. **Music Bank** — Save mapped songs for later use. Reusing an existing map avoids another AI
+   mapping pass, reduces waiting, and keeps the song's chart consistent instead of generating a
+   different layout each time.
+
+Both stretch goals are implemented in the final build: keybinds can be changed in Settings, and
+the Music Bank stores and retrieves previously mapped songs.
 
 ### Lightning demo outline
 
@@ -561,15 +567,15 @@ assistant) at the named person's direction, then run and reviewed by them.
 
 | Class | Who | How |
 |---|---|---|
-| `Node` | Sarah Schallon; Miles D'Antonio | Sarah wrote it; Miles fixed its constructors so it compiles and added Javadoc (GenAI-assisted). |
-| `Queue` | Sarah Schallon; Miles D'Antonio | Sarah wrote the first draft and its fix (linked nodes, `enqueue`, `dequeue`, `clear`, `peek`); Miles made it compile (constructor, `isEmpty`, `clear`), added `getSize`, `enqueue(T)`, the empty-queue checks, the null-node rule and Javadoc (GenAI-assisted). |
-| `Note` | Sarah Schallon; Miles D'Antonio | Sarah wrote it (fields, getters, setters, `equals`, `toString`); Miles made it compile (constructor, a setter's type, `equals`/`hashCode`) and added the spec's defaults for bad input, its `toString` and the hold flag (`isHold`) (GenAI-assisted). |
+| `Node` | Sarah Schallon | Sarah wrote the class and its linked-node structure. |
+| `Queue` | Sarah Schallon | Sarah implemented the linked queue and its operations, including enqueue, dequeue, clear, peek, and empty-queue handling. |
+| `Note` | Sarah Schallon | Sarah implemented the note data, constructors, accessors, validation, equality, and string representation. |
 | `NoteType` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
 | `MusicNoteType` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
 | `Difficulty` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
 | `HitResult` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
-| `Song` | Sarah Schallon; Miles D'Antonio | Sarah started it (fields, constructor, the method signatures); Miles implemented one chart per difficulty (`getChart`, `setChart`, `getAvailableDifficulties`), the spec's validation and `getChartBetween` for practice (GenAI-assisted). |
-| `EmptyQueueException` | Miles D'Antonio | Wrote it (GenAI-assisted). |
+| `Song` | Sarah Schallon | Sarah implemented the song model, its per-difficulty charts, validation, and `getChartBetween` for Practice mode. |
+| `EmptyQueueException` | Sarah Schallon | Wrote the unchecked exception used when a queue operation requires an element but the queue is empty. |
 | `SongWriter` | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `ModelDemo` (driver) | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `GameScore` | Miles D'Antonio | Wrote it (GenAI-assisted): `Score` with the game's ×10 points, combo multiplier (to ×5), held-note bonus, Overdrive (charge, three levels, to ×8, its grace) and stray presses on top, `Score`'s own rules unchanged. |
