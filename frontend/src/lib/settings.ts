@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { graphicsLevel } from './graphics';
+import { gameProfile, setPerf } from './perf';
 
 export interface Settings {
   /** 0..1 */
@@ -24,16 +25,19 @@ export interface Settings {
   overdriveKey: string;
   /** The backdrop's colours: 'dynamic' follows the song, or a fixed theme (src/background/themes.ts). */
   backdrop: string;
+  /** Maximum gameplay frame rate; 0 lets the display run at its native refresh rate. */
+  fpsCap: number;
   /** How much the game draws (src/lib/graphics.ts): Auto picks for this computer. */
   graphics: 'auto' | 'full' | 'light' | 'simple';
 }
 
 const KEY = 'rythm-architect:settings';
 export const DEFAULTS: Settings = { volume: 0.8, backing: 0.6, noFail: false, calm: false, autoPreview: true, menuMusic: true, devTools: false,
-  laneKeys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], overdriveKey: 'Space', backdrop: 'dynamic', graphics: 'auto' };
+  laneKeys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], overdriveKey: 'Space', backdrop: 'dynamic', graphics: 'auto', fpsCap: 60 };
 
 const listeners = new Set<() => void>();
 let current: Settings = load();
+setPerf(gameProfile(), { fpsCap: current.fpsCap });
 
 function load(): Settings {
   try {
@@ -51,6 +55,7 @@ export function getSettings(): Settings { return current; }
 
 export function setSettings(patch: Partial<Settings>) {
   current = { ...current, ...patch };
+  if (patch.fpsCap !== undefined) setPerf(gameProfile(), { fpsCap: current.fpsCap });
   try { localStorage.setItem(KEY, JSON.stringify(current)); } catch { /* private mode */ }
   listeners.forEach((l) => l());
 }

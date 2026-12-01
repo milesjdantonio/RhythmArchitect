@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FollowClock } from '../../src/audio/clock';
 import { PROFILES, frameGate, gameProfile, isWebKit, setPerf } from '../../src/lib/perf';
+import { DEFAULTS } from '../../src/lib/settings';
 
 describe('the slewing video clock', () => {
   /** Plays 20 s with reports every 250 ms; returns the largest step between frames beyond real time, and the worst error. */
@@ -77,6 +78,9 @@ describe('the slewing video clock', () => {
 });
 
 describe('the 60 FPS cap', () => {
+  it('defaults the player setting to 60 FPS', () => {
+    expect(DEFAULTS.fpsCap).toBe(60);
+  });
   /** Frames drawn in one second of a display at `hz`, with a little timestamp jitter. */
   const drawn = (hz: number) => {
     setPerf('unified', { fpsCap: 60 });
@@ -99,9 +103,8 @@ describe('the 60 FPS cap', () => {
     expect(drawn(144)).toBeLessThanOrEqual(61);
   });
 
-  it('is off in the game: it draws at the full rate of the screen', () => {
-    expect(PROFILES.unified.fpsCap).toBe(0);
-    expect(PROFILES.webgpu.fpsCap).toBe(0);
+  it('can be turned off to use the display refresh rate', () => {
+    setPerf('unified', { fpsCap: 0 });
     expect(frameGate(1)).toBe(true);
     expect(frameGate(2)).toBe(true);
   });

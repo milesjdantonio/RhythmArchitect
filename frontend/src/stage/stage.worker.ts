@@ -89,7 +89,7 @@ scope.onmessage = (e) => {
 async function init(m: Extract<ToStage, { type: 'init' }>) {
   pending = [];
   // The menu's preview draws at most MENU_FPS; the game's stage at the screen's rate.
-  setPerf(m.profile as ProfileId, m.mode === 'showcase' ? { fpsCap: MENU_FPS } : {});
+  setPerf(m.profile as ProfileId, { fpsCap: m.mode === 'showcase' ? MENU_FPS : m.fpsCap });
   surface = { canvas: m.canvas, width: m.width, height: m.height, dpr: m.dpr };
   // Profile B: the WebGPU materials, loaded only when asked for (A's worker never carries them).
   const gpu = perf().renderer === 'webgpu' ? await import('./gpu') : undefined;

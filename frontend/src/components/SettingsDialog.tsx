@@ -166,6 +166,8 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
         </Group>
 
         <Group title="Graphics">
+          <Slider id="set-fps-cap" label="Frame rate cap" value={s.fpsCap} min={30} max={144} step={1} show={`${s.fpsCap} FPS`}
+            hint="Limits gameplay rendering to reduce GPU usage. Default: 60 FPS." onChange={(v) => change({ fpsCap: v })} />
           <div className="set-row set-graphics" role="radiogroup" aria-label="Graphics">
             {GRAPHICS.map((g) => (
               <label key={g.id} className={`set-choice ${s.graphics === g.id ? 'is-on' : ''}`}>
