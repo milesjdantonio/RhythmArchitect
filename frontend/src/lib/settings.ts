@@ -45,7 +45,7 @@ function load(): Settings {
     if (!raw) return { ...DEFAULTS };
     // The old hand-set audio offset is gone (the Map Syncer keeps songs in sync): drop any saved one.
     const { offsetMs: _old, ...saved } = JSON.parse(raw) as Settings & { offsetMs?: number };
-    return { ...DEFAULTS, ...saved };
+    return { ...DEFAULTS, ...saved, backing: 0.6 };
   } catch {
     return { ...DEFAULTS };
   }
@@ -54,7 +54,7 @@ function load(): Settings {
 export function getSettings(): Settings { return current; }
 
 export function setSettings(patch: Partial<Settings>) {
-  current = { ...current, ...patch };
+  current = { ...current, ...patch, backing: 0.6 };
   if (patch.fpsCap !== undefined) setPerf(gameProfile(), { fpsCap: current.fpsCap });
   try { localStorage.setItem(KEY, JSON.stringify(current)); } catch { /* private mode */ }
   listeners.forEach((l) => l());
