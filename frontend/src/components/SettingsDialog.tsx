@@ -143,8 +143,6 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
       <div className="settings-body">
         <Group title="Sound">
           <Slider id="set-volume" label="Volume" value={s.volume} min={0} max={1} step={0.01} show={pct(s.volume)} onChange={(v) => change({ volume: v })} />
-          <Slider id="set-backing" label="Backing groove" value={s.backing} min={0} max={1} step={0.01} show={pct(s.backing)}
-            hint="The drums and bass under songs whose notes the game plays itself." onChange={(v) => change({ backing: v })} />
           <Switch label="Menu music" hint="A calm piece while no song is playing." checked={s.menuMusic} onChange={(v) => change({ menuMusic: v })} />
           <Switch label="Play previews by themselves" hint="The song on stage plays with its ghost run." checked={s.autoPreview} onChange={(v) => change({ autoPreview: v })} />
         </Group>
