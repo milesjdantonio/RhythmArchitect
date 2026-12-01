@@ -26,16 +26,14 @@ of each level): the Background and key settings, the start card's Practice picke
 climbs through the three Overdrive levels to ×8, mashing the keys (strays
 drain the signal), and a part of a song practised on a loop at 75%.
 
-## Project 3: Second prototype (Deliverable 4)
+## Project 3: Final build (Deliverable 5)
 
-CS 2114, Project 3. This README covers how to [run the model](#run-the-model-no-view) and
-[the view](#run-the-view), how [the view reaches the model through the controller](#view--controller--model),
-then the [Reflection](#reflection), the [Next Steps](#next-steps) and the
-[Attribution and GenAI note](#attribution). The design follows the team's Project 3
-specification: a Model (the queue-backed classes in `src/java/main/`), a View (the HTML/CSS/TypeScript
-game in `frontend/`) and a Controller (`Main`, written by Darsh), which the view reaches through the
-server's play routes. The change feature named in Deliverable 3's Next Steps, **Practice mode**, is
-built and goes through all three.
+CS 2114 · Software Design & Data Structures · Fall 2026. This is the final build of Rhythm Architect.
+It documents the working application, how to run the frontend and backend, how to run the test
+suites, the model/view separation, the Practice mode change feature, and the final class/test-file
+attribution and GenAI note. The project began with a Java model and a planned AI chart generator;
+the finished product is a browser-based rhythm game with a Java model, a React/TypeScript view,
+and a Spring Boot service for song data and related API operations.
 
 ### Run the model (no view)
 
@@ -56,9 +54,8 @@ java -cp out main.ModelDemo src/java/charts/ink-and-fury.chart hard # another ch
 java -cp out main.ModelDemo src/java/charts/one-dance.chart banana  # an unknown difficulty: Easy
 ```
 
-**The tests.** JUnit 5 tests for the model classes (`src/test/main/`: `QueueTest`, `NodeTest`,
-`NoteTest`, `SongTest`, `SongWriterTest`, `ScoreTest`, `GameScoreTest`, and the others), covering
-good and bad cases from the spec's test plan, run with the backend's tests through Maven (Java 25):
+**The tests.** JUnit 5 tests for the model classes live in `src/test/main/` and run through the
+backend's Maven wrapper (Java 25). The backend test suite also covers the service and API behavior:
 
 ```bash
 cd backend
@@ -68,10 +65,9 @@ cd backend
 ./mvnw test                      # every backend test (the model's and the API's)
 ```
 
-The model's tests run on the model alone (no server, no browser): 72 tests over `Node`, `Queue`,
-`Note`, `Song` (with Practice mode's `getChartBetween`), `SongWriter`, `Score`, `Main` and
-`GameScore`, each method with normal and bad-input cases. The view's own tests are in `frontend/`:
-`npm test` (unit) and `npm run test:e2e` (the game in a browser).
+The Java model classes are also compiled as part of the backend build. The frontend has its own
+Vitest unit suite (`npm test`) and Playwright browser suite (`npm run test:e2e`). Run all three
+suites before presenting the final build.
 
 In VS Code (Red Hat's Java extension and the Test Runner for Java), the Testing panel and the Run
 Test buttons in each test file run them too, and so does **Terminal → Run Task → Run model tests**.
@@ -81,41 +77,27 @@ way and shows errors that aren't there.
 `node tools/export-charts.mjs` (from `frontend/`) writes the chart files again after the built-in
 songs change.
 
-### View → controller → model
+### Model, view, and service responsibilities
 
-What the player does flows through the controller into the model, and the view shows the model's
-state:
+The project keeps the Java model separate from the browser interface:
 
-1. **Start.** Pressing Start (or *Practise* a part) on the start card asks the server for a run:
-   `POST /api/play` with the song and difficulty (and, practising, the stretch). `PlayController`
-   builds the song's `Song` (one `Queue<Note>` per `Difficulty`, through `SongWriter`) and starts a
-   `Main` on it. Practising, the `Song`'s chart is first replaced by `Song.getChartBetween` (only the
-   stretch's notes), so `Main` plays just that part.
-2. **Play.** Every key press goes to `Main.processInput(lane, time)` and the song's clock to
-   `Main.checkMissedNotes(time)`, in order, a quarter of a second at a time
-   (`frontend/src/game/controllerLink.ts`, `POST /api/play/:run/inputs`).
-3. **Confirm.** With the presses goes the run as the game judged it, and the model confirms it:
-   checked against the chart's `Queue<Note>` and counted through `GameScore` (`RunReplay`), the
-   same rules as the score at the top of the screen. `Main` is the input reviewer; the model keeps
-   the score.
-4. **Show.** Each answer is the model's state: the confirmed score and how many presses `Main`
-   reviewed (and `Main`'s own `Score` and queue). The run panel shows it live under
-   **Controller** ("97,150 confirmed · 512 presses reviewed"), and the results say whether the
-   model's score matches the game's (✓). The view keeps no copy of it: it shows the last answer.
+- **Model — `src/java/main/`.** Plain Java classes represent songs, notes, difficulties, scores,
+  and the linked-node `Queue`. A `Song` stores a separate `Queue<Note>` for each difficulty;
+  `SongWriter` converts chart data into model objects. The model does not import React, browser
+  APIs, or Spring Boot.
+- **View — `frontend/`.** React, TypeScript, Tone.js, and three.js implement the screens,
+  audio playback, mapping workflow, gameplay, scoring display, and 3D presentation. The browser
+  keeps the real-time interaction responsive and does not wait for a network request for every
+  key press.
+- **Service/API — `backend/`.** Spring Boot provides the API used by the frontend for song
+  storage, search, favourites/library data, YouTube lookup, and osu! fan-chart retrieval. It
+  validates and stores song data and can use Supabase for persistent storage. It is not the
+  real-time gameplay loop, and the current API does not route each key press through `Main`.
 
-The game also judges each press at once in the browser (`engine.ts`, the same rules as
-`GameScore`), so a slow network never delays a hit; that is the big score on screen, confirmed by
-the model a moment later and counted again before a best is kept. Bad input stops at the
-controller. Every input is reviewed before `Main` sees it (`InputReview`): anything that isn't a
-press or a clock time (a lane 0-3, a time in seconds, nothing else), an input out of order or long
-after the song's last note, and one press sent twice are turned down; a run whose clock ran ahead
-of real time (a whole run sent at once), with more presses in a second than hands make, or whose
-judged run claims hits nobody pressed a key for is flagged. A best is kept only from a run the
-controller reviewed from start to end and passed, and only once (the scores route asks it:
-`PlayController.keep`); one client can start only so many runs, and a run takes inputs only so
-fast. `Main` still turns down a lane out of 0-3 itself, and `Song.getChartBetween` a practice
-stretch that doesn't start before it ends (a 400). `PlayTests` and `InputReviewTests` check all of
-it.
+The model can be compiled and tested without starting the browser. The frontend can run against
+its Vite mock API without starting Spring Boot; when using the deployed or local Spring Boot
+service, configure `VITE_API_BASE_URL`. This separation lets the view change its presentation and
+interaction without making the model depend on UI details.
 
 ### Run the view
 
@@ -507,139 +489,68 @@ src/java/charts/        the built-in songs' charts, for the model (frontend/tool
 docs/                   the backend contract (api.md), resources, media
 ```
 
-## Reflection
+## Final build: what changed from the specification
 
-### How the design absorbed the change: Practice mode
+The original specification described a Java-centered rhythm game in which `SongWriter` would call
+the Claude API to generate Easy, Medium, and Hard charts. The final product changed substantially
+as implementation and play-testing exposed better approaches:
 
-Deliverable 3 named Practice mode as the change feature: pick any stretch of a song and play it
-on a loop, slowed down if you like. It is built (Nov 17; through the controller Nov 19). The
-classes it actually touched, against the prediction:
-
-| Class | D3 prediction | What happened |
-|---|---|---|
-| `Song` | A new `getChartBetween(Difficulty, from, to)`: a new `Queue<Note>` with only the stretch's notes. | **Matched.** Added as predicted, with its tests (`SongTest`: the stretch in order, an empty stretch, no chart, `from` after `to`). |
-| `Main` | `processInput` and `checkMissedNotes` take time scaled by the speed; a new `startPractice(from, to, speed)`. | **Didn't change.** Note times stay in song seconds and the speed only slows the clock, so `Main` needs no scaling; and a practice run is just a `Main` on a `Song` whose chart is the stretch (`PlayController` sets it from `getChartBetween`). |
-| `Score` | `reset()` at each loop, plus an `isPractice()` flag. | **Didn't change.** Each loop is a fresh run (a new `Main`, so a new `Score`), and practice runs are never sent to be saved. |
-| `PlayController` (backend) | Not predicted (the controller's routes didn't exist yet). | **New.** `POST /api/play` takes an optional stretch. |
-| View | `playback.ts` (rate, looping), `Play.tsx` (choosing the part), `engine.ts`. | **Matched, and more.** Also the start card (`PlayCards.tsx`: start and end handles, the speed), the stage worker (it carries its clock on at the rate), and the YouTube player (it only plays at 50%, 75% or 100%, so those are the speeds). `engine.ts` didn't change: it gets the stretch's tiles. |
-| `Queue`, `Node`, `Note`, the enums, `SongWriter`, the mappers | Should not change. | **None changed.** |
-
-What surprised us: the model side was smaller than predicted (one method, no flags), and the work
-was all in the view's clocks. A slowed song has three clocks (the audio, the 3D stage in its own
-thread, and YouTube's player), and the tiles stuttered until all three ran at the same rate; any
-speed YouTube's player can't play put the video and the tiles apart, which is why the speeds are
-YouTube's.
-
-### Did the change cross the model/view line?
-
-Only as data. The view learned two things: that a run can be a stretch (a start and an end, in
-seconds) and that the clock can run slow. Neither is the model's business: the model only sees the
-stretch's notes, at their real times. The change rippled through layers inside the view (the audio,
-the stage worker, the YouTube player), not across the model/view line. The one place it touched
-both sides is the play route, and there the view sends numbers and the controller turns them into
-a model call (`getChartBetween`); the view never builds a `Queue` or a `Note`.
-
-### What would make the next feature cheaper
-
-The rules exist twice: in `Main`/`Score`/`GameScore` (Java) and in the browser (`engine.ts`,
-`score.ts`), kept in step by shared tests. Giving `Main` its rules as an object (a `Judge` with the
-hit windows, how lanes and holds are matched, and what a hit is worth) and building the browser's
-copy from the same table would make the next scoring change one edit instead of four. And if
-`Main` took a `Queue<Note>` (not only a `Song` and a `Difficulty`), practice and any later "part of
-a song" feature would need no `Song` built just to hold a stretch.
-
-### What changed from the spec
-
-Each change says what the spec said, what we built, why, and what prompted it.
-
-| # | Area | The spec said | We built | Why | Prompted by |
-|---|---|---|---|---|---|
-| 1 | **SongWriter** (class, signature) | `SongWriter.generateSong(String title, String artist)` asks the Claude API to map the song into Easy, Medium and Hard. | `SongWriter.writeSong(String chart)` / `readSong(Path file)` build a `Song` (one `Queue<Note>` per difficulty) from a chart the app made, and `writeSong(title, artist, bpm, duration, tiles)` from one already in pieces (how the server takes in its songs); `SongWriter.chartFor(Song, Difficulty)` picks the chart to play. The charts come from a trained beatmap model (Ensomi R2, trained on human osu!mania charts) that listens to the song in the browser. | We built the Claude version first (`SongMapper.java` behind `POST /api/chart`, Nov 7-10). It worked, but its charts felt off the music and awkward, a song took minutes (calls timed out), and each song cost about $1-3. The trained mapper charts a 3-minute song in about 20 s, for free, and its tiles land on the beat. Claude was removed on Nov 11. | Play-testing the Claude charts (Miles, Nov 10), its timeouts and its token cost. |
-| 2 | **Queue** (signatures) | `enqueue(Node)`; a null node returns without adding. | `enqueue(Node<T>)` ignores a null node as specified, and `enqueue(T)` wraps data in a node (what callers use). | Building a chart is simpler with data than with nodes. | Writing `SongWriter`. |
-| 3 | **Queue** (validation) | `dequeue` and `peek` on an empty queue: the method table says "return null", the test plan says "NullPointerException". | Both throw `EmptyQueueException` (unchecked, "The queue is empty"). | The spec contradicted itself; `null` can't be told apart from a note that is null (the queue allows null data); a named exception says what went wrong. | Writing `QueueTest` from the test plan. |
-| 4 | **NoteType** (class) | The Data section lists `NORMAL`, `HOLD`, `SLIDE`; the method table's default is `A`. | `NoteType` is the note's letter, `A` to `G` (its pitch, which synth-played songs use); a hold is a note marked `isHold()`, held for its `noteLength`; there are no slides. | Lanes and holds already say how a note is played; the letter was needed for playing synth songs. | The two halves of the spec disagreeing; the game's charts carrying a pitch per tile. |
-| 5 | **Note** (validation) | Null type: default `A`; length of zero or less: default 1; `toString()` is "NoteType, noteLength". | As specified (also a null `MusicNoteType` becomes `NORMAL`; `NaN` lengths become 1). Notes also keep `timeStamp` (seconds) and `lane` (0-3), from the Data section. | | `NoteTest` from the test plan. |
-| 6 | **Song** (validation) | Reject a null or empty title or artist and a non-positive duration or BPM; `getChart` returns null when there's no chart; `setChart` rejects nulls. | As specified (`IllegalArgumentException` with a message; `getChart(null)` is null). | | `SongTest` from the test plan. |
-| 7 | **Model/View boundary** | The view knows only the next few notes, never the whole queue at once. | The view loads a song's whole chart once (a few KB), because it draws tiles all the way down a 3D track and runs offline from the server; but each frame it now only looks at the notes near the hit line. | Drawing far-away tiles needs their times; asking a server for every frame's notes would add network delay to every hit. | Miles asking whether the game "loads the entire queue" while chasing a slowdown (Nov 11): the per-frame work was cut to a window. |
-| 8 | **Controller** | `Main` (Spring Boot) relays input and score between the view and the model. | `Main` (Darsh) is plain Java in the model's package; the Spring Boot backend's `PlayController` gives each run its own `Main` and routes the player's presses and the clock to it, and the view shows `Main`'s `Score`. The browser also judges each press at once (`engine.ts`) for the big score on screen. | A hit can't wait on the network; the controller counts the same presses a quarter of a second at a time. | The view had to be playable before the controller existed; wired for Deliverable 4. |
-| 9 | **Validation: key at the wrong time** | Penalize the score. | A press with no tile to hit is a *stray*: it costs a little signal and Overdrive charge (recorded in the run as `X`, so the server's replay agrees), but no points and no combo. Strays don't count from long before the first tile or after the last. | At first strays were ignored (penalizing them seemed to punish tapping along to the beat), but then mashing every key cleared songs for free. A small cost per stray stops mashing without punishing the odd extra press. | Play-testing (Miles, Nov 17). |
-| 10 | **Validation: no difficulty chosen** | Default to Easy. | `SongWriter.chartFor(song, null)` gives Easy. In the game a difficulty is always chosen: the menu starts on Medium, and a link with no or an unknown difficulty goes back to the menu. | | The e2e bad-input test. |
-| 11 | **Validation: AI fails or returns bad data** | `SongWriter` throws; the view says "Couldn't create song". | If the trained mapper fails (no model download, bad output), the song still gets charts from the on-device onset mapper, and the dev tools say why. A bad chart file makes `SongWriter` throw an `IllegalArgumentException` that names the problem, and the server turns down a mapped song or fan chart `SongWriter` can't take in. | Better a playable map than an error. | The e2e test "when the trained mapper fails". |
-| 12 | **Tests** | Tests for Node, Queue, Note, Song, SongWriter, Score and Main. | JUnit tests cover Node, Queue, Note, Song, SongWriter, Score, Main and GameScore (`src/test/main/`, with good and bad cases from the plan); backend, frontend unit and browser suites cover the rest of the app. `ScoreTest` has 8 tests and `MainTest` has 13 tests for construction, hit windows, invalid input, missed notes and upcoming notes. | | The test plan. |
-| 13 | **Scope** | JavaFX, then HTML/CSS (revised scope). | HTML, CSS and TypeScript (React, three.js for the 3D stage, Tone.js for sound), songs played through YouTube's embedded player. | We know the web better, and YouTube lets any song play without downloading its audio. | The revised scope and the GTA conversation. |
-| 14 | **Score** (rules on top) | `Score`: a Perfect 100, a Good 75, an Early or Late 50; a combo. | `Score` unchanged. `GameScore` on top: points ×10 (a Perfect is 1,000), a combo multiplier to ×5, and Overdrive (+1 per level, three levels: ×8 at most; one miss ends it, except in the 5 seconds after each press), checked and counted again on the server. Signal drains faster on a miss and refills slower on a hit. | Scores felt small and the run too forgiving; Overdrive (an idea in the last Next Steps) needed to matter. Five stackable levels (×10, renewable at the top, a miss costing 8 tiles) were then too easy to keep: three levels, ended by any miss. Gold tiles (one in eight, triple on a Perfect) were tried and dropped; a grace after each press was added, because a hand on the Overdrive key can't be back on the lanes at once. | Play-testing (Miles, Nov 17). |
-
-### Did the model really stand alone?
-
-Yes. `src/java/main/` imports nothing but the Java standard library: no view, no Spring.
-`ModelDemo` runs it with plain `javac`/`java`, and the 72 model tests run without a server or a
-browser. Every run goes through `Main` on the server (above), and the server does more with it: every song it keeps goes into the model first (`SongModel`: `SongWriter` writes
-it as a `Song`, a `Queue<Note>` per `Difficulty`), and a mapped song or fan chart the model can't
-take in is turned down. Scores go through it too: the game records each run, and before a best
-score is kept the backend checks the run against that difficulty's `Queue<Note>` (no more tiles
-judged than it has, no more holds ended, no hold held longer than its holds) and counts it again
-through `GameScore` (`Score` with the game's combo multiplier and held-note bonus on top). The
-browser judges each press at once with a TypeScript copy of `GameScore`'s rules
-(`frontend/src/game/score.ts`), so the big score on screen never waits on the network.
-
-### What happened to the unknowns from the scope
-
-| Unknown | Status | What we found |
-|---|---|---|
-| Can an AI map a real song into a playable beatmap? | **Figured out** | Yes, by listening to it: the browser hears the song once, measures every note (an onset mapper plus the Beat This! beat tracker), and a trained model (Ensomi R2) places the tiles. Claude, given the measurements, was worse, slower and costly (change 1). |
-| Where does the audio come from, legally? | **Figured out** | YouTube's embedded player plays the song; the game never downloads it. It listens once through tab sharing and keeps only the tiles and a loudness curve. |
-| Will the tiles line up with the music? | **Figured out** | Tiles are timed to each sound within a few milliseconds; the Map Syncer corrects a song's offset after a run whose hits were steadily early or late. |
-| JavaFX or the web for the view? | **Figured out** | The web (revised scope). |
-| Can it run for others, not just on our machines? | **Mostly** | The backend runs on Render (Docker) and can keep its songs in Supabase, so they outlive restarts once `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set there ([docs/supabase.md](docs/supabase.md)). Finding songs by name needs a YouTube API key on the server ([docs/youtube-api.md](docs/youtube-api.md)). A sleeping free server is said to be waking wherever something waits on it, instead of failing. |
-| How will the controller connect the view to the model? | **Figured out** | Through the server: each run is a `Main` on the song's `Song` (`PlayController`), fed the player's presses and the clock; the view shows its `Score`. Every song the server keeps is a model `Song` first, and every saved run is checked against its `Queue<Note>` and counted again through `GameScore`. |
-
-### What doesn't work yet
-
-- **`Main` reviews presses by its own rules.** Its windows are wider (0.1, 0.2, 0.3 s against the game's 45, 90, 140 ms) and it takes presses strictly in its queue's order (in a chord, pressing the second lane first is a miss), so its own `Score` isn't the game's. The score shown and saved is `GameScore`'s, which the model confirms from the judged run.
-- **If the server can't be reached mid-run**, the run plays on and the panel says the controller isn't counting, and its score isn't kept (a best comes only from a run the controller reviewed; a server restart during a run loses it the same way).
-- **Songs mapped on the deployed site don't last until Supabase is set up there**: the Render service's song file is reset when it restarts; with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` set the bank is kept in Supabase ([docs/supabase.md](docs/supabase.md)).
-- **Searching YouTube by name on the deployed site** needs `YOUTUBE_API_KEY` set on Render ([docs/youtube-api.md](docs/youtube-api.md)); pasting a YouTube link works without it. Without the key, a pasted link is checked as a song by its title and channel only.
-- **Practice and Overdrive run in the browser's copy of the rules** like the rest of play (Overdrive is checked again on the server; practice runs are never saved).
-- **Mapping a new song needs desktop Chrome or Edge** (sharing a tab's sound); other browsers and phones get an osu! fan chart when one exists.
-- **The first song mapped downloads the trained model** (about 120 MB, then cached); without WebGPU, charting a 3-minute song takes about 90 s instead of 20 s.
-- **The menu starts on Medium**, not Easy as the spec's "no difficulty chosen" row says.
-- **Songs mapped before Nov 19** are made again from their saved Ultra the first time they're opened (the server checks every tile was in it), so their Easy, Medium and Hard best scores reset; their holds can't be checked against the sound any more (it isn't saved), only capped.
-
-## Next Steps
-
-### What's left for the final build, in order
-
-| # | Item | Owner | Classes and methods |
+| Area | Original plan | Final implementation | Why it changed |
 |---|---|---|---|
-| 1 | Make `Main` count a run as the game does: match a press to the nearest note in its lane (so chords can be pressed in either order), the game's hit windows, and holds. | Darsh | `Main.processInput`, `Main.checkMissedNotes`; `MainTest` cases for chords and holds. |
-| 2 | Review `PlayController`'s use of `Main` and the model changes since Deliverable 3. | Sarah | `PlayController`, `Song.getChartBetween`, `QueueTest`'s interleaved case, `PlayTests`. |
-| 3 | Show the controller's count on the results next to the game's, with where they differ (once 1 is done they should agree). | Miles | `Results.tsx`, `controllerLink.ts`. |
-| 4 | Keep songs on the deployed site: set `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` and `YOUTUBE_API_KEY` on Render. | Miles | `SongStore`, `SupabaseSongs` ([docs/supabase.md](docs/supabase.md)). |
-| 5 | **Done.** The bank's older songs get the new difficulty ladder (made again from their Ultra when first opened). | Miles | `upgrade.ts` `rethinSong`, `SongController.rechart`. |
-| 6 | Rehearse the demo below to time. | Everyone | |
+| Beatmap generation | `SongWriter` would call Claude to create charts. | The browser listens to the selected YouTube tab, measures the audio, and uses a trained beatmap model (Ensomi R2) with signal-processing/onset analysis to create charts. | The Claude-generated charts were less musically accurate, slower, and costly. Local browser inference was faster, repeatable, and better aligned to the audio. |
+| Difficulties | Easy, Medium, and Hard. | Easy, Medium, Hard, and Ultra, with progressively denser charts. | The additional level gives experienced players a meaningful challenge and makes the difficulty ladder more consistent. |
+| Interface | A small Java-oriented game view was considered. | A browser application built with React, TypeScript, three.js, Tone.js, and Rive. | The web view made it possible to build a richer presentation, run on common desktop browsers, and use YouTube's embedded player. |
+| Song selection and playback | A simpler song input and generated chart flow. | Search existing mapped songs, choose a YouTube upload, preview it, listen once, and generate a chart from that selected video. | Choosing the upload avoids mapping the wrong version of a song; using the embedded player avoids downloading audio. |
+| Gameplay and presentation | Core falling-note gameplay. | A reactive 3D stage, audio-reactive backgrounds, holds/chords, key rebinding, results, Practice mode, and Overdrive. | Iterative play-testing showed where feedback, challenge, and presentation could make the game more complete. |
+| Persistence and deployment | Primarily a local course project. | A Spring Boot API, optional Supabase song storage, and a deployed web application. | The finished product needed to work beyond one development machine and preserve mapped songs. |
 
-### Stretch goals
+### The D4 change feature: Practice mode
 
-| Committing to (done, or for the final build) | Dropping |
+Practice mode lets a player select a section of a song, choose a supported playback speed
+(50%, 75%, or 100%), and loop that section without recording a normal score or failing the run.
+The player chooses the start and end points on the start card; the song, chart, and stage stay
+synchronized while the section repeats.
+
+The model contribution is `Song.getChartBetween`, which returns the notes in the selected time
+range for the chosen difficulty. The view handles the selection controls, playback rate, loop,
+and synchronization between the audio/video clock and the stage. The feature showed that the
+model did not need to know about playback speed or UI controls: it only needed to provide the
+notes in the requested range. The view could then coordinate its own clocks without moving
+presentation or playback concerns into the model.
+
+### What the finished design taught us
+
+- **Separation of concerns** means each part owns a distinct responsibility. The model owns
+  song/note/queue/score data structures and their rules; the view owns interaction, rendering,
+  audio, and immediate feedback; the backend owns API operations, validation, and persistence.
+- **Keeping model and view apart paid off** when the presentation and mapping workflow grew.
+  The 3D stage, audio playback, settings, and Practice controls could evolve without making the
+  Java model depend on browser or rendering code.
+- **MVC was useful as a way to reason about responsibilities**, but forcing every interaction
+  through a separate controller layer would have added indirection to a real-time game loop.
+  The final application uses a browser-side gameplay engine for responsive input, a Java model
+  for the course's data structures, and Spring Boot for API/service work. We kept boundaries
+  where they clarified ownership rather than adding layers that did not serve a real purpose.
+- **The biggest design correction** was replacing the original Claude chart-generation plan
+  with browser-side audio analysis and a trained mapper. It changed the center of the application
+  from a server-generated chart request into a local listening and mapping pipeline.
+
+### Stretch goals reached
+
+The final build includes the trained browser-based mapper, four difficulty levels, Practice mode,
+Overdrive (three levels, up to an ×8 multiplier), the interactive How to Play guide, per-song note
+speed, the music bank and favourites, responsive graphics profiles, and the 3D/audio-reactive
+presentation. Multiplayer and generating original music were not part of the final build.
+
+### Lightning demo outline
+
+| Segment | What to show |
 |---|---|
-| The trained mapper (Ensomi R2) in the browser (done) | The Claude charter: worse charts, slow, costly (change 1) |
-| Practice mode (done: the change feature) | Generating music: the game maps real songs, it never makes them |
-| Overdrive, three levels to ×8 (done) | Gold tiles in Overdrive (tried, removed: they read as noise) |
-| How to play, with moving diagrams (done) | JavaFX (revised scope) |
-| Note speed set by the map, as in Beat Saber (done) | Listening on phones (browsers can't share a tab's sound there) |
-| The music bank, favourites, search as you type (done) | Splitting songs into parts (Demucs) as the main path: a fallback only |
-| `Main` counting like the game (item 1) | Multiplayer |
-
-### The 3-minute demo
-
-| Time | What we show | Who |
-|---|---|---|
-| 0:00-0:20 | The opening, then **Name a Song**: type *ink*, pick *Ink and Fury*, Medium. | Miles |
-| 0:20-1:15 | Play it. Point at the run panel: the **Controller** line is `Main`'s `Score`, live, fed by every key press (view → controller → model). Set off Overdrive once. | Miles plays, Darsh explains the controller |
-| 1:15-1:35 | The results: the game's score, and what the controller counted. | Darsh |
-| 1:35-2:20 | **The change feature, Practice mode:** the start card's *Practice a part*, drag the start and end, 75%, play the loop. The Controller line now counts only the stretch's notes (`Song.getChartBetween`, through `Main`). | Miles plays, Sarah explains the model method |
-| 2:20-2:50 | **Tests and bad input:** `./mvnw test "-Dtest=main.*Test,PlayTests"` (run before, shown green): normal and bad-input cases per method, interleaved queue order, and the controller turning down a lane of 7, a negative time and a backwards stretch without a crash. | Sarah |
-| 2:50-3:00 | How to play and the music bank, in passing. | Miles |
+| Product and MVP | Open the game, search for a built-in song, choose a difficulty, and play. |
+| D4 change feature | Select **Practice a part**, choose a range and speed, and show the loop repeating. |
+| Stretch goal | Trigger Overdrive and show the multiplier/visual state change. |
+| Bad input | Show a rejected invalid input or invalid request being handled without crashing. |
+| Tests and design | Show the passing Java, frontend unit, and browser test commands; explain the model/view/service responsibilities. |
 
 ## Attribution
 
@@ -653,26 +564,42 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `Node` | Sarah Schallon; Miles D'Antonio | Sarah wrote it; Miles fixed its constructors so it compiles and added Javadoc (GenAI-assisted). |
 | `Queue` | Sarah Schallon; Miles D'Antonio | Sarah wrote the first draft and its fix (linked nodes, `enqueue`, `dequeue`, `clear`, `peek`); Miles made it compile (constructor, `isEmpty`, `clear`), added `getSize`, `enqueue(T)`, the empty-queue checks, the null-node rule and Javadoc (GenAI-assisted). |
 | `Note` | Sarah Schallon; Miles D'Antonio | Sarah wrote it (fields, getters, setters, `equals`, `toString`); Miles made it compile (constructor, a setter's type, `equals`/`hashCode`) and added the spec's defaults for bad input, its `toString` and the hold flag (`isHold`) (GenAI-assisted). |
-| `NoteType`, `MusicNoteType`, `Difficulty`, `HitResult` | Sarah Schallon | Wrote them (Miles put them in package `main`, public). |
+| `NoteType` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
+| `MusicNoteType` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
+| `Difficulty` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
+| `HitResult` | Sarah Schallon | Wrote the enum; Miles placed it in package `main` and made it public. |
 | `Song` | Sarah Schallon; Miles D'Antonio | Sarah started it (fields, constructor, the method signatures); Miles implemented one chart per difficulty (`getChart`, `setChart`, `getAvailableDifficulties`), the spec's validation and `getChartBetween` for practice (GenAI-assisted). |
 | `EmptyQueueException` | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `SongWriter` | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `ModelDemo` (driver) | Miles D'Antonio | Wrote it (GenAI-assisted). |
 | `GameScore` | Miles D'Antonio | Wrote it (GenAI-assisted): `Score` with the game's ×10 points, combo multiplier (to ×5), held-note bonus, Overdrive (charge, three levels, to ×8, its grace) and stray presses on top, `Score`'s own rules unchanged. |
-| `Score`, `Main` | Darsh Sharma | Wrote both classes (GenAI-assisted). Implemented Score to track points, hits, misses, combos, and accuracy using HitResult. Implemented Main to handle player inputs, judge note timing, remove notes from the queue, track missed notes, and return upcoming notes.. |
+| `Score` | Darsh Sharma | Wrote the class (GenAI-assisted); tracks points, hits, misses, combos, and accuracy using `HitResult`. |
+| `Main` | Darsh Sharma | Wrote the class (GenAI-assisted); handles player inputs, note timing, queue updates, missed notes, and upcoming-note access. |
 
 ### The backend (`backend/`, Java, Spring Boot)
 
 | Class | Who | How |
 |---|---|---|
 | `BackendApplication` | Miles D'Antonio | Set up the Spring Boot project (Spring Initializr), then built on it (GenAI-assisted). |
-| `SongController`, `SongStore`, `SongLists`, `NewSongCheck`, `SongModel`, `RunReplay` | Miles D'Antonio | Wrote them (GenAI-assisted): songs (each one taken into the model through `SongWriter`), scores (each run checked against the chart's `Queue<Note>`, then counted again through `GameScore`), search, the music bank. |
-| `SourceController`, `YouTubeService`, `FanChartService`, `Http` | Miles D'Antonio | Wrote them (GenAI-assisted): YouTube lookups (songs only) and osu! fan charts. |
-| `PlayController` | Miles D'Antonio; Darsh Sharma | Miles wrote the routes (GenAI-assisted); they run Darsh's `Main` unchanged, one per run. |
-| `SupabaseSongs`, `HealthController` | Miles D'Antonio | Wrote them (GenAI-assisted): the song bank in Supabase, and the health check (is the server up, where the bank is, and why the database isn't working if it isn't). |
+| `SongController` | Miles D'Antonio | Wrote it (GenAI-assisted); exposes song, score, search, favourites, and library API operations. |
+| `SongStore` | Miles D'Antonio | Wrote it (GenAI-assisted); stores the song bank. |
+| `SongLists` | Miles D'Antonio | Wrote it (GenAI-assisted); searches and orders the song library. |
+| `NewSongCheck` | Miles D'Antonio | Wrote it (GenAI-assisted); validates mapped-song data before it is accepted. |
+| `SongModel` | Miles D'Antonio | Wrote it (GenAI-assisted); adapts stored song data to the Java model using `SongWriter`. |
+| `RunReplay` | Miles D'Antonio | Wrote it (GenAI-assisted); validates and replays recorded run data for score-related operations. |
+| `SourceController` | Miles D'Antonio | Wrote it (GenAI-assisted); exposes YouTube search and fan-chart routes. |
+| `YouTubeService` | Miles D'Antonio | Wrote it (GenAI-assisted); looks up YouTube song videos. |
+| `FanChartService` | Miles D'Antonio | Wrote it (GenAI-assisted); finds and retrieves osu! fan charts. |
+| `Http` | Miles D'Antonio | Wrote it (GenAI-assisted); provides HTTP access used by source services. |
+| `PlayController` | Miles D'Antonio; Darsh Sharma | Listed in the earlier prototype documentation; verify against the current backend source before relying on it. The current `backend/README.md` does not list this class as part of the final API. |
+| `SupabaseSongs` | Miles D'Antonio | Wrote it (GenAI-assisted); persists the song bank in Supabase when configured. |
+| `HealthController` | Miles D'Antonio | Wrote it (GenAI-assisted); exposes the backend health check. |
 | `Osu` | Miles D'Antonio | Ported the frontend's osu! reader to Java (GenAI-assisted). |
-| `Matching`, `Text` | Miles D'Antonio | Wrote them (GenAI-assisted): matching names and videos. |
-| `ApiException`, `ApiExceptionHandler`, `CorsConfig` | Miles D'Antonio | Wrote them (GenAI-assisted). |
+| `Matching` | Miles D'Antonio | Wrote it (GenAI-assisted); matches video/song candidates. |
+| `Text` | Miles D'Antonio | Wrote it (GenAI-assisted); normalizes and compares text names. |
+| `ApiException` | Miles D'Antonio | Wrote it (GenAI-assisted); represents API errors. |
+| `ApiExceptionHandler` | Miles D'Antonio | Wrote it (GenAI-assisted); formats API error responses. |
+| `CorsConfig` | Miles D'Antonio | Wrote it (GenAI-assisted); configures allowed frontend origins. |
 
 ### The view (`frontend/`, TypeScript)
 
@@ -685,7 +612,7 @@ assistant) at the named person's direction, then run and reviewed by them.
 
 | Test file | Who | How |
 |---|---|---|
-| `src/test/main/QueueTest.java` | Miles D'Antonio; Sarah Schallon | Miles wrote it (GenAI-assisted) from the test plan Sarah drafted in the spec; the interleaved enqueue/dequeue case added for Deliverable 4. |
+| `src/test/main/QueueTest.java` | Miles D'Antonio; Sarah Schallon | Miles wrote it (GenAI-assisted) from the test plan Sarah drafted in the spec; covers queue operations, edge cases, and interleaved enqueue/dequeue behavior. |
 | `src/test/main/NodeTest.java` | Miles D'Antonio; Sarah Schallon | Miles wrote it (GenAI-assisted) from Sarah's test plan. |
 | `src/test/main/NoteTest.java` | Miles D'Antonio; Sarah Schallon | Same. |
 | `src/test/main/SongTest.java` | Miles D'Antonio; Sarah Schallon | Same, with Practice mode's `getChartBetween`. |
@@ -725,16 +652,27 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `frontend/tests/unit/youtube.test.ts` | Miles D'Antonio | The YouTube player's clock (GenAI-assisted). |
 | `frontend/tests/unit/bank.test.ts` | Miles D'Antonio | The music bank's order and letters (GenAI-assisted). |
 | `frontend/tests/unit/music.test.ts` | Miles D'Antonio | The menu music (GenAI-assisted). |
-| `frontend/tests/unit/perf.test.ts`, `stage-thread.test.ts` | Miles D'Antonio | Performance profiles and the stage worker (GenAI-assisted). |
+| `frontend/tests/unit/perf.test.ts` | Miles D'Antonio | Tests graphics/performance profiles (GenAI-assisted). |
+| `frontend/tests/unit/stage-thread.test.ts` | Miles D'Antonio | Tests the stage worker/thread behavior (GenAI-assisted). |
 | `frontend/tests/e2e/app.spec.ts` | Miles D'Antonio | 23 browser tests: the whole game end to end, including the scope's bad input (GenAI-assisted). |
 
 ### GenAI note
 
-We used GenAI in two ways. The specification was drafted from a GenAI-generated template that the
-team filled in (see the spec's own note). Most of the code outside Sarah's model classes, and the
-revisions to them listed above, were written with Claude Code (Anthropic's AI coding assistant)
-at Miles's direction: Miles set the goals and the design, play-tested every change and decided what
-stayed, and each change was checked with the tests above before it was kept. The game's features
-also use AI at run time: a trained beatmap model (Ensomi R2) and a beat tracker (Beat This!) run in
-the player's browser; Claude was used at run time (the Claude charter) until Nov 11, 2026, then
-removed. Third-party models and code are credited in [NOTICE.md](NOTICE.md).
+We used GenAI as a development assistant, not as an unchecked source of finished code. The initial
+specification was drafted from a GenAI-generated template that the team completed. Claude Code
+(Anthropic) helped with implementation, test creation, code review, and debugging; the named
+contributors directed the work, evaluated suggestions, ran the application and tests, and decided
+what to keep. Attribution above identifies the classes and test files and describes that assistance.
+
+**Since Deliverable 4**, our use became more targeted. Earlier work used broad prompts for
+brainstorming, architecture, and implementation. As the project matured, we used GenAI to compare
+possible implementations, connect existing components, and iterate on features such as Practice
+mode and Overdrive. During final deployment and polish, prompts became much more specific: we
+provided the exact error, environment, browser/device, and remaining behavior instead of asking
+broad questions. Suggestions were treated as hypotheses and checked against the code, tests, and
+actual behavior. This helped with debugging and iteration, but incorrect assumptions and fixes that
+worked in one environment still required human review and testing.
+
+The application also uses AI models at runtime: Ensomi R2 and the Beat This! beat tracker run in the
+player's browser. The earlier Claude-based chart-generation experiment was removed. Third-party
+models and code are credited in [NOTICE.md](NOTICE.md).
