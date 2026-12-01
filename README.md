@@ -107,182 +107,76 @@ video once through tab sharing). With the Java backend instead of
 the mock: `cd backend && ./mvnw spring-boot:run`, and `VITE_API_BASE_URL=http://localhost:8080` in
 `frontend/.env.local` (see [The backend](#the-backend)).
 
-## What's in the frontend
+## Product overview
 
-- **The intro.** A three-second opening every time the game loads, filling the screen
-  (`frontend/src/intro/WorldIntro.ts`, three.js): the camera flies in from deep space while a swarm of light
-  gathers into a planet with glowing continents, ribbons of light sweep round it, a spiral disk of
-  stars turns, rings and arcs of light fly between the continents, and the title gathers beneath.
-  D F J K send a ripple of their colour across the world and fire arcs (the world never follows the mouse). Then
-  it waits for a click (or any other key), and the click launches a three-second way in: a ring of
-  light opens where you clicked, the dust is pulled into the world, its rings spin up and arcs fire
-  faster and faster; then a shockwave bursts out, the planet flies apart past the camera as it
-  dives through, and the title arcs up to its place on the menu while the panels build themselves
-  around it, landing with a flash. The click also lets sound start; the menu's music is built once
-  the title lands, so the launch keeps a steady frame rate (the world also drops its resolution if
-  frames run slow).
-  Without WebGL, a Rive orbit stands in. `?nointro` skips it.
-- **The workspace.** Left: the title and the AI. **Name a Song** has a title and an artist field;
-  every mapped song is searched as you type. For a song that isn't mapped yet, its videos **On
-  YouTube** come up under the results once you stop typing (the best few, best first, with their
-  thumbnail, channel and length): **Preview** plays one right there, in its own player under its
-  row (the menu's music waits), and **Generate beatmap** maps that video, so you choose which
-  upload is mapped rather than the search guessing. Under it, **Favorites**: a drop-down of your starred songs with its own search,
-  which takes the rest of the column and scrolls.
-  Each song shows its cover art, or a living Rive cover tinted to the song. Right: gameplay only.
-  Before a song is picked, a waiting screen (a Rive loop of orbits over four lanes that answers your
-  typing); once one is, the 3D stage where a ghost plays it, and at the very bottom the song's
-  name, a favourite star, Preview, Play and the difficulty.
-- **The music bank.** Its own screen (`#/bank`), opened by the **♫ Bank** button under the settings
-  gear: every mapped song A to Z in letter groups, a search at the top (title or artist; typing
-  anywhere goes there) and a rail to jump between letters. The song on stage keeps playing there,
-  and picking a song plays it right away without leaving the bank (a "Now playing" card shows it,
-  with a YouTube song's video). Esc clears the search, then goes back to the menu with the song
-  that was playing on stage, its preview carrying on from where it was.
-- **The game.** Four lanes on D F J K by default (rebindable in Settings; arrows / 1–4 / touch work
-  too). Perfect/great/good windows, holds, a combo multiplier up to ×5 with **fever** at ×5, health
-  ("signal") and no-fail, pause, early/late feedback (under the hit line, never over the tiles).
-  A Perfect is worth 1,000 (`Score`'s 100, ×10). A miss costs a good chunk of signal and hits give
-  only a little back. A key pressed with no tile to hit is a **stray**: it costs some signal and
-  Overdrive charge, so mashing every key can't clear a song (a few strays are forgiven; a second of
-  mashing drains the signal). One **run panel** down the left holds the score, accuracy,
-  multiplier, combo, signal and live Perfect/Great/Good/Miss counts, headed by a YouTube song's
-  video; where you hit stays in the centre of the screen. Every 25 in a row (and fever) is
-  **called out on the right**: the number slams in and counts up, a streak cuts across, rings and
-  shards burst, every hundred in gold. Big moments burst from the sides of the track and tiles draw
-  over every effect, so the notes stay readable. Hitting a tile makes no sound: the song is the
-  sound (synth songs play every note of the map themselves). Each map sets its own **note speed**,
-  as in Beat Saber: harder difficulties fall faster, and faster songs too (part of the way, so a
-  song's tempo still shows in how close its tiles are); the start card shows it. **How to play**
-  (the ? beside Settings, or the start card) walks through tiles, holds, timing, combo, Overdrive,
-  the signal, the difficulties and practice, each with a moving diagram.
-- **Overdrive.** Accurate hits fill a charge (shown under the multiplier: a Perfect 3, a Good 2,
-  Early or Late 1, a hold held to its end 3, out of 100, so about 34 Perfects in a row; a miss takes
-  20). When Overdrive ends, run out or broken, the charge empties with it, and its name says so on
-  the right: broken by a miss, it cracks in red and its letters fall away while the screen's sides
-  flash red; run out, it drifts up and fades. When it's full, press
-  **Space** (or the key you bound, or the HUD's button on touch screens): Overdrive adds +1 to the
-  multiplier for the next 60 tiles. Press again whenever the charge fills while it runs to stack it,
-  up to three levels: ×5 from the combo plus ×3 from Overdrive is **×8**. At the top it can't be set
-  off again, and **a single miss ends it**, every level, except in its **grace**: for 3 seconds after
-  each press (time to get from the key back to the lanes) a miss costs its combo and signal but not
-  Overdrive, and a countdown beside the lanes shows it. Each level takes the whole field to its own
-  colours (the tiles, pads, beams, walls, track, the world and the sky): *Neon* (purple and pink),
-  *Eclipse* (white light on black: the sky's colour drains away) and *Prism* (every colour, turning
-  across the lanes). When the charge is full, beacons rise from both sides of the
-  hit line in the next level's colour and a cue beside the lanes names the key. Each level goes up
-  with a bigger burst: the camera lunges into a warp (streaks of light rush past outside the lanes,
-  the stars in the sky stream by, faster each level), every pad kicks, shockwaves cross the track,
-  light pours up both sides, the sky storms with fireworks and comets, the screen's edges flash, the
-  level's name lands on the right and the multiplier slams in. On built-in songs the song itself
-  whooshes (a quick filter sweep; YouTube's audio never reaches the page). While it runs, the warp
-  keeps rushing, the hit line throbs on the beat, every hit rings wider, light climbs the walls and
-  streams down the sides of the screen, and the HUD counts what this Overdrive has added. With a
-  quarter left the field flickers between its colours and the song's; it runs out (embers fall, the
-  colours drain back) or a miss breaks it (it shatters red), and the points it added are counted out
-  beside the lanes. The results show the highest level, how often it was set off and what it
-  added. The server checks every Overdrive in a saved run (`GameScore.startOverdrive`) and every
-  grace (no longer than the chart has tiles for in 5 seconds: `RunReplay.graceTiles`).
-- **Practice.** On the start card, switch *Play the song* to *Practice a part*, drag the loop's
-  start and end anywhere in the song (the sections show as ticks) and pick a speed: 50%, 75% or
-  100% (the speeds YouTube's player has, so a YouTube song and its tiles always move together); the
-  one button (or Enter) then says and starts what you chose, e.g. *Practise 0:20–0:30 · 75%*. It loops
-  (Loop 2, 3...) until you stop it from the pause menu; nothing is saved and you can't fail. The song really slows down: the
-  track, the synth, or YouTube's own player (at the nearest speed it has).
-- **Settings.** Volume; the backing groove remains enabled at a fixed 60% level; **keybinds** (click a lane or Overdrive, press the
-  new key; keys swap rather than double up; every key shown in the game follows them); and
-  **Background**: *Dynamic* (it follows the song, as before) or a fixed colour (Nebula, Ocean,
-  Aurora, Rose, Ember, Gold) on the menu and in every song. **Graphics**: *Auto* (picked for the
-  computer), *Full*, *Light* (the 3D stage with fewer effects and a lower resolution, for older or
-  built-in graphics) or *Simple* (a flat 2D stage and a still background); a **frame-rate cap**
-  (30–144 FPS, default 60); and the game's **minimum requirements** (Chrome or Edge on a computer, WebGL 2, 4 cores and 4 GB to play, 8 GB
-  to map new songs).
-- **Safari.** Not available yet: on Safari, and on every iPhone and iPad browser (they all use
-  Safari's engine), the game shows a page saying so and pointing to Chrome or Edge (its stage and
-  effects draw wrongly there). "Open it anyway" is kept for testing.
-- **Waking the server.** A free server sleeps when nobody plays, and takes about a minute to wake.
-  Nothing waits for it: the menu opens at once, and wherever something is waiting on the server
-  (the searches, Favorites, the music bank, a song loading) a small line says it's waking, with a
-  clock, and offers to try again if it takes too long.
-- **Results.** Grade and score (the grade is the score against the best the chart allows, every tile
-  Perfect with Overdrive used as soon as it charges: S from 85% of it, A 65%, B 45%, C 25%, D
-  below; the results show the share); accuracy and max combo, then Perfect, Great, Good and Miss; *Play
-  again* (R) or *Return to main menu* (Esc). The song plays again quietly behind it, and back on
-  the menu it plays on from where it was as the song's preview.
-- **Menu music.** While no song preview is playing, the menu plays *Drift*, a calm piece composed
-  for the game in code (`frontend/src/audio/ambient.ts`): soft pad chords, a warm sub, glassy bells and a
-  slow sung line, about a minute long and a little different each time round. It goes quiet for a
-  song's preview and the Generate dialog (the listening pass hears the whole tab). Settings → Menu
-  music turns it off.
-- **Failing.** When the signal runs out, it drops: the music winds down like a tape stopping, the
-  tiles slow to a halt, the lanes go dark from the outside in and shed red sparks, the camera sags,
-  and a flatline draws across the screen with *Signal lost*, then the results (with how far you
-  got). Clearing a song plays a finale first: light on every lane and *Clear* (gold, *Full combo*).
-- **Loading.** While a song loads: four lanes with tiles of light running down onto the hit line,
-  the song's name and what's happening (the map, the track, the video).
-- **Impact.** Tiles pop into being and bounce on the beat; a hit bursts the tile into a shell of
-  light with sparks that swirl upward, star glints and a flare; receptors are on springs; chords are
-  joined by a bar of light; the camera and the screen take a punch sized to the hit.
-- **The climb.** Bands of light run up both sides of the track when the song calls for it: a
-  downbeat that hits harder than the music around it, a drop, a new section, and gold volleys on
-  fever and milestones. Quiet stretches leave the walls still (in the 2D fallback too).
-- **The stage.** A dark glass playfield framed by walls that light up the whole length of the
-  track at the song's big moments, with a world of particles behind it (eleven forms in turn: a
-  galaxy, a crystal, a ring, a trefoil knot, a sphere, a vortex, a bloom, an atom, a helix, a
-  hypercube, a wave) that breathes with the bass and flows into a new form at each section.
-  Far behind, a sky: ribbons of light, rings pulsing out of the world on each bar, columns on the
-  horizon rising with the music, comets, and every hit echoed as a burst of light. The song's drops,
-  sections and impacts set off **storms**: fireworks chain across the sky, comets streak, the
-  columns leap and the backdrop's grains scatter with each burst. The combo has its own callouts and
-  fever turns everything gold, but the background follows the song. The count-in ends before the
-  song's first sound.
-- **The backdrop**, on the menu and while playing: motes of light that settle into cymatic figures,
-  stars streaming toward you (faster with the music, a warp on drops and milestones), rings of light
-  on every beat, crystals that pop on every hit and keystroke, a colour bloom with the loudness, and
-  a new palette at each section.
-- **Dev tools** (the Dev button or <kbd>`</kbd> in the game): autoplay (perfect, human, sloppy;
-  autoplay runs aren't saved), the queue of notes to come (lane by lane, and the next six), the
-  clock (time, beat, bar, section), live judgements with a hit-error bar, audio levels, frame rate
-  and particle count, audio offset / no-fail, effect triggers, the map's data, and
-  deleting a map.
-- **Rive everywhere it helps.** Intro, wordmark, waiting screen, covers, the mapping animation, hit
-  bursts, hold loops, combo meter, difficulty badges, results stars. All generated by code, each with
-  a non-Rive fallback.
+### Find and map a song
+- Search the saved music bank by title or artist; load an existing chart without mapping again.
+- For a new song, search YouTube, preview candidate uploads, and choose the exact recording.
+- Share the current tab's audio and let the browser listen once. Audio analysis runs locally in a Web Worker.
+- If tab-audio capture is unavailable, the app can fall back to an osu! fan chart.
 
-## Run it
+### Play
+- Four lanes use **D F J K** by default. Arrow keys, **1–4**, touch, and configurable keybinds are also supported.
+- Four difficulties form one progression:
+  - **Easy:** the clearest, most prominent notes.
+  - **Medium:** more notes, closer spacing, and occasional chords.
+  - **Hard:** denser patterns, more chords, and taps between holds.
+  - **Ultra:** the densest chart and largest chords; added as the D4 change feature.
+- Hit timing is graded **Perfect / Great / Good / Miss**. Holds, chords, combos, signal (health), pause, and no-fail are supported.
+- Stray key presses are penalized, so repeatedly pressing every lane cannot clear a song.
+- The game judges input immediately in the browser. Submitted runs can be reviewed independently by the backend.
 
-Everything for the game lives in `frontend/`; run every command from there.
+### Game modes and progression
+- **Overdrive:** accurate hits build charge. Activate it for a multiplier boost, stack up to three levels, and avoid misses outside the short grace period.
+- **Practice:** loop a selected section at 50%, 75%, or 100% speed. Practice runs do not fail or save scores.
+- **Music Bank:** browse saved maps alphabetically, search by title or artist, and load a chart without repeating the mapping process.
+- **Results:** review score, grade, accuracy, max combo, hit counts, and Overdrive performance; replay or return to the menu.
 
-```bash
-cd frontend
-npm install
-npm run dev          # http://localhost:5173, with the mock backend at /api
-```
+### Presentation and settings
+- A Three.js stage, reactive backgrounds, note and hit effects, section cues, and song-aware visual palettes make the visuals respond to the music.
+- The opening sequence, covers, waiting screen, mapping animation, and gameplay effects use Rive where appropriate, with non-Rive fallbacks.
+- Settings include volume, rebindable controls, background palette, graphics quality, and a **30–144 FPS** cap (60 FPS by default). Backing groove remains enabled at a fixed 60%.
+- Built-in tracks include a hand-mapped synth demo and two original real-audio demos. The mock bank also includes *One Dance* as a YouTube/fan-chart example.
 
-| Script | What it does |
+### Compatibility and requirements
+- Supported play and mapping browsers: desktop **Chrome or Edge**.
+- Gameplay requires WebGL 2, a four-core CPU, and 4 GB RAM; mapping new songs benefits from 8 GB RAM.
+- Safari and iOS browsers are not supported yet. The app displays a compatibility notice; the “Open it anyway” option is intended for testing.
+
+### Demo tracks
+
+| Song | Audio | Mapping |
+|---|---|---|
+| **Neon Blueprint** | Built-in synth | Hand-mapped; demonstrates gameplay effects |
+| **Ink and Fury** (organ toccata, C minor) | Real audio | Onset mapper |
+| **The Restless Stacks** (waltz, D minor, 3/4) | Real audio | Onset mapper |
+
+The two composed real-audio demo tracks were created for SchmollCrossword (MIT); see [NOTICE.md](NOTICE.md).
+
+**Gameplay recordings:** run `npm run video` to record the main gameplay demo and `npm run video:overdrive` for the Overdrive, keybind, and Practice demonstration. Recordings are generated locally and are not committed to the repository.
+
+## Useful development scripts
+
+Run these from `frontend/` unless noted otherwise.
+
+| Command | Purpose |
 |---|---|
-| `npm run dev` / `build` / `preview` | Start the Vite dev server, build the production app, or preview the build |
-| `npm run rive` / `rive:check` | Rebuild the `.riv` files from `frontend/tools/rive/art/` and check them in the runtime |
-| `npm run rive:bake` | Bake hit and hold bursts to the sprite sheets used by the stage |
-| `npm run video:listen` | Record the listening and mapping process |
-| `npm run map` | Re-map the bundled test tracks with the onset mapper |
-| `npm run video` / `video:overdrive` | Record gameplay demonstrations |
-| `node tools/replay-listen.mjs <log.json>` | Replay a saved listening-timing log (no audio is stored) |
-
-
-Screenshots and bot-driven visual checks are available through
-`node tools/check/flow.mjs [outDir] [width] [height]` and
-`node tools/check/autoplay.mjs <songId> <difficulty>` (run from `frontend/`).
-
+| `npm run rive` / `npm run rive:check` | Rebuild Rive assets and validate them in the runtime |
+| `npm run rive:bake` | Bake hit and hold effects into sprite sheets |
+| `npm run map` | Re-map the bundled demo tracks with the onset mapper |
+| `npm run video:listen` | Record the listening and mapping workflow |
+| `npm run video` / `npm run video:overdrive` | Record gameplay demonstrations |
+| `node tools/replay-listen.mjs <log.json>` | Replay a saved timing log; no audio is stored |
+| `node tools/check/flow.mjs [outDir] [width] [height]` | Capture automated visual-flow checks |
+| `node tools/check/autoplay.mjs <songId> <difficulty>` | Run a bot-driven gameplay check |
 
 ## Tests
 
-The project has three test layers. Run the backend tests to cover the Java model and Spring API,
-the Vitest suite for frontend logic, and Playwright for browser-level workflows.
+The project has three test layers: Java model tests, Spring Boot/API tests, and frontend tests.
 
-### Run every test
+### Run the complete test suite
 
-From the repository root, run the following commands in order:
+From the repository root, run each group in order. The backend Maven wrapper requires **Java 25**.
 
 ```powershell
 cd backend
@@ -295,24 +189,19 @@ npx playwright install chromium   # one-time browser setup
 npm run test:e2e
 ```
 
-### Java model and backend tests
+### Java model and backend (JUnit)
 
-The Java model tests in `src/test/main/` and the Spring Boot tests in
-`backend/src/test/java/` are both run by Maven from `backend/`. The Maven wrapper uses Java 25.
+Run from `backend/`:
 
 ```powershell
-cd backend
 .\mvnw.cmd test
-.\mvnw.cmd test "-Dtest=QueueTest"             # run one test class
-.\mvnw.cmd test "-Dtest=QueueTest,SongTest"   # run selected classes
+.\mvnw.cmd test "-Dtest=QueueTest"             # one test class
+.\mvnw.cmd test "-Dtest=QueueTest,SongTest"   # selected classes
 ```
 
-Model test classes: `NodeTest`, `QueueTest`, `NoteTest`, `SongTest`, `SongWriterTest`,
-`ScoreTest`, `MainTest`, and `GameScoreTest`.
-
-Backend test classes: `ApiTests`, `PlayTests`, `MappingTests`, `RechartTests`,
-`RunReplayTests`, `SupabaseTests`, `InputReviewTests`, `HeatTests`, `FeelTests`, and
-`BackendApplicationTests`.
+- **Model tests — `src/test/main/`:** `NodeTest`, `QueueTest`, `NoteTest`, `SongTest`, `SongWriterTest`, `ScoreTest`, `MainTest`, and `GameScoreTest`.
+- **Backend tests — `backend/src/test/java/`:** `ApiTests`, `BackendApplicationTests`, `FeelTests`, `HeatTests`, `MappingTests`, `PlayTests`, `RechartTests`, `SupabaseTests`, `InputReviewTests`, and `RunReplayTests`.
+- `Reviewed.java` is a test-support fixture, not a test class.
 
 ### Frontend unit tests (Vitest)
 
@@ -320,200 +209,124 @@ Run from `frontend/`:
 
 ```powershell
 npm test
-npx vitest run tests/unit/automap.test.ts   # run one test file
-npx vitest                                # watch mode while developing
+npx vitest run tests/unit/automap.test.ts   # one test file
+npx vitest                                # watch mode
 ```
 
-The unit tests cover:
-
-- **Gameplay and scoring:** `engine.test.ts`, `score.test.ts`, `review.test.ts`.
-- **Mapping and chart quality:** `automap.test.ts`, `automap-band.test.ts`, `beats.test.ts`,
-  `trained.test.ts`, `voice.test.ts`, `leadline.test.ts`, `lanes.test.ts`, `beatmap.test.ts`,
-  `sections.test.ts`, `upgrade.test.ts`.
-- **Playback and synchronization:** `youtube.test.ts`, `sync.test.ts`, `lag.test.ts`,
-  `slow.test.ts`, `notes.test.ts`.
-- **Backend-mirrored and library behavior:** `search.test.ts`, `bank.test.ts`, `heat.test.ts`,
-  `feel.test.ts`.
-- **Rendering infrastructure and menu audio:** `perf.test.ts`, `stage-thread.test.ts`,
-  `music.test.ts`.
+The unit suite covers:
+- **Gameplay and scoring:** `engine`, `score`, `review`, `heat`, and `feel`.
+- **Mapping and chart quality:** `automap`, `automap-band`, `beatmap`, `beats`, `build-progress`, `drops`, `lanes`, `leadline`, `notes`, `sections`, `shape`, `trained`, `upgrade`, and `voice`.
+- **Playback and timing:** `youtube`, `sync`, `lag`, `slow`, and `soundoff`.
+- **Library and rendering:** `bank`, `graphics`, `music`, `perf`, and `stage-thread`.
+- **Search:** `search`.
 
 ### Browser tests (Playwright)
 
-Run from `frontend/`. Install Chromium once if Playwright has not been set up on the machine:
+Run from `frontend/`:
 
 ```powershell
 npx playwright install chromium
 npm run test:e2e
-npm run test:e2e -- --headed   # watch the browser while the tests run
+npm run test:e2e -- --headed   # show the browser while tests run
 npx playwright test tests/e2e/app.spec.ts
 ```
 
-The end-to-end suite exercises the real app in a browser, including search, the music bank,
-favourites, the listening flow with a fake YouTube player, the osu! fallback, gameplay, dev tools,
-pause/fail/results behavior, and responsive/mobile cases. The fake player and captured audio keep
-these tests independent of live YouTube and avoid downloading the large mapping models.
+The browser suite covers search, the music bank, favourites, listening and mapping with a fake YouTube player, the osu! fallback, gameplay, dev tools, pause/fail/results, and responsive layouts. The fake player keeps tests independent of live YouTube; the suite does not download the large mapping models.
 
-### Build and type check
+### Type check and production build
 
 ```powershell
-cd frontend
 npm run typecheck
 npm run build
 ```
 
-The build is not a substitute for tests, but it catches TypeScript errors and verifies the
-production bundle can be generated.
-
+Run these from `frontend/`. Type checking and the production build catch compile-time and bundling errors; they do not replace the test suites.
 
 ## The backend
 
-The frontend talks to `/api` (or `VITE_API_BASE_URL`). The contract is in
-[docs/api.md](docs/api.md) and the types in [frontend/src/api/types.ts](frontend/src/api/types.ts).
-Two backends implement all of it:
+The frontend calls the shared `/api` contract (or `VITE_API_BASE_URL`). The contract is documented in [docs/api.md](docs/api.md), with TypeScript types in [frontend/src/api/types.ts](frontend/src/api/types.ts).
 
-- **`backend/`** (Java, Spring Boot): the real one (no AI runs on it: songs are charted in the browser). Run it with
-  `./mvnw spring-boot:run` from `backend/` and set `VITE_API_BASE_URL=http://localhost:8080` in
-  `frontend/.env.local`; see [backend/README.md](backend/README.md).
-  Its song bank can live in **Supabase** (Postgres) instead of a file, so it survives restarts:
-  set `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` ([docs/supabase.md](docs/supabase.md)). It starts in
-  about 2 s in its Docker image (the jar unpacked, plus Java 25's ahead-of-time class cache),
-  and reads the song bank in the background once it's up.
-- **`frontend/mock-server/`**: runs inside the Vite server when `VITE_API_BASE_URL` is empty and
-  keeps its songs in `frontend/.data/songs.json`.
+Two implementations provide the same API:
 
-The mock never invents a chart. Searching finds songs that have already been mapped. To map a new
-song, choose a YouTube result and select **Listen and map**. The browser captures the selected
-tab's audio; it does not download the audio or send it to the backend. If the browser cannot share
-tab audio (for example, Safari or Firefox), the app can use an osu! fan chart as a fallback.
+- **Spring Boot backend — `backend/`:** the deployed/real service for song storage, search, favourites, source lookup, and independent run review.
+  - Start it from `backend/` with `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`).
+  - Set `VITE_API_BASE_URL=http://localhost:8080` in `frontend/.env.local`.
+  - Store songs in a local JSON file by default, or configure Supabase Postgres with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`; see [docs/supabase.md](docs/supabase.md).
+  - See [backend/README.md](backend/README.md) for Java requirements and environment variables.
+- **Vite mock API — `frontend/mock-server/`:** starts automatically with the frontend when `VITE_API_BASE_URL` is unset. It stores local data in `frontend/.data/songs.json`.
 
-The YouTube player remains embedded in the page and is docked below the stage on the menu or in a
-corner during gameplay. The game clock follows that player so the chart and original recording
-stay synchronized. YouTube search by title and artist requires `YOUTUBE_API_KEY`; pasting a video
-link does not require the search key. See [docs/youtube-api.md](docs/youtube-api.md).
+The backend does **not** run audio mapping. The browser captures the selected tab's audio and sends only chart data, metadata, and mapping information to the API; the captured audio is not uploaded. If tab capture is unavailable, the app can use an osu! fan chart.
 
+YouTube search by title and artist requires `YOUTUBE_API_KEY`. Pasting a YouTube video link does not require the search key. See [docs/youtube-api.md](docs/youtube-api.md).
 
 ## How mapping works
 
-The mapping pipeline runs in the browser. The selected YouTube audio is captured locally, analysed
-in a Web Worker, converted into four charts, and then saved as song data.
+Mapping runs locally in the browser. The selected recording is captured once, analysed in a Web Worker, converted into four difficulty charts, and saved through the API.
 
 ```mermaid
-flowchart TD
-    A["Enter song title and artist"] --> B["Search mapped song bank"]
-    B -->|Already mapped| C["Load saved song and charts"]
-    B -->|Not mapped| D["Search YouTube videos"]
-    D --> E["Preview and select the correct upload"]
-    E --> F["Share this tab with audio and choose Listen and map"]
-    F --> G["Play the video once; capture tab audio"]
-    G --> H["Calibrate capture delay and align audio to video time"]
-    H --> I["Send captured samples to the mapping Web Worker"]
-    I --> J["Beat tracking and onset analysis"]
-    J --> K["Ensomi R2 trained chart generation"]
-    J --> L["Optional Demucs stem separation"]
-    L --> M["Hear vocal syllables and instrumental notes"]
-    M --> K
-    K -->|Chart succeeds| N["Shape Easy, Medium, Hard, Ultra"]
-    K -->|Model unavailable or fails| O["Use onset-mapper charts"]
-    O --> N
-    N --> P["Save chart through the API"]
-    P --> Q["Load and play the mapped song"]
-    F -->|Tab audio unavailable| R["Look up and convert an osu! fan chart"]
-    R --> P
+flowchart LR
+    Search["Search song"] --> Found{"Already mapped?"}
+    Found -->|Yes| Load["Load saved chart"]
+    Found -->|No| Select["Preview and select YouTube upload"]
+    Select --> Capture["Capture tab audio"]
+    Capture --> Analyse["Analyse beats and note attacks"]
+    Analyse --> Build["Build Easy / Medium / Hard / Ultra"]
+    Build --> Save["Save chart"]
+    Capture -. "Capture unavailable" .-> Osu["Use osu! fan chart"]
+    Osu --> Save
 ```
 
-### What each stage does
+### Mapping stages
 
-1. **Find the right recording.** The user searches by title and artist, previews candidate uploads,
-   and selects the exact YouTube video to map. This avoids mapping a cover, live version, or
-   unrelated upload by mistake.
-2. **Listen and align.** The browser asks permission to share the current tab's audio. A short
-   calibration tone measures capture delay. The listener records the song once and aligns captured
-   audio chunks to the YouTube player's timeline, including when the page stalls.
-3. **Analyse the sound.** The mapping worker estimates tempo, beat positions, meter, and note
-   attacks. SuperFlux detects changes in a log-frequency spectrogram, including melody notes that
-   change pitch without becoming louder. When WebGPU is available, Demucs can separate drums,
-   bass, vocals, and other instruments; vocal and instrumental note recognition adds more musical
-   detail.
-4. **Build the charts.** Ensomi R2 generates the main chart from the audio. The mapper aligns its
-   notes to measured attacks and the beat grid, filters implausible holds, arranges lanes, recognises
-   repeated phrases and song sections, and thins the result into Easy, Medium, Hard, and Ultra.
-   If trained mapping is unavailable or fails, the onset mapper's own charts are used.
-5. **Save and play.** Only the chart, song metadata, and mapping report are sent to the API. The
-   captured audio is discarded. The saved song can then be searched, favourited, loaded, and played.
+1. **Choose the recording.** Search by title and artist, preview results, and select the exact upload to avoid mapping the wrong version.
+2. **Capture and align.** The browser requests permission to share tab audio, measures capture delay, and aligns audio chunks with the YouTube player's timeline.
+3. **Analyse.** The worker estimates tempo, beats, meter, and note attacks. SuperFlux detects changes in the log-frequency spectrogram. Optional Demucs stem separation can help distinguish drums, bass, vocals, and other instruments.
+4. **Generate and shape charts.** Ensomi R2 supplies the trained chart; beat/onset alignment, lane assignment, repeated-phrase and section handling, and difficulty thinning shape the four charts. If trained mapping is unavailable or fails, the onset mapper supplies the charts.
+5. **Save.** The API receives chart data, song metadata, and the mapping report. Captured audio is discarded.
 
 ### Frontend architecture
 
-The frontend owns the player experience and the time-sensitive work. Gameplay input is judged
-locally for immediate feedback; input batches are also sent to the backend so a run can be reviewed.
+The browser owns interaction, audio timing, mapping, and real-time gameplay. The diagram groups those responsibilities rather than showing every internal component.
 
 ```mermaid
-flowchart TD
-    subgraph Browser["Browser · frontend/"]
-      UI["React screens and settings"]
-      Player["YouTube player / Tone.js audio"]
-      Listen["Tab audio capture and timing alignment"]
-      Worker["Mapping Web Worker"]
-      Models["Beat This! · Ensomi R2 · optional Demucs"]
-      Charts["Chart shaping and song data"]
-      Engine["Gameplay engine · timing · score · input"]
-      Stage["Three.js stage and visual effects"]
-      APIClient["Typed API client"]
-      UI --> Player
-      UI --> Listen
-      Listen --> Worker
-      Worker --> Models
-      Models --> Charts
-      Charts --> APIClient
-      UI --> Engine
-      Player --> Engine
-      Engine --> Stage
-      Engine -->|Batched run inputs and score| APIClient
-    end
-    APIClient -->|HTTP /api| Server["Spring Boot backend or Vite mock API"]
+flowchart LR
+    UI["React UI"] --> Audio["Player and tab-audio capture"]
+    Audio --> Worker["Mapping worker and models"]
+    Worker --> Charts["Four charts"]
+    UI --> Game["Gameplay engine"]
+    Audio --> Game
+    Game --> Stage["Three.js stage"]
+    Charts --> API["Typed API client"]
+    Game --> API
+    API --> Server["Spring Boot or Vite mock API"]
 ```
 
-- **React UI** handles search, song selection, settings, the music bank, Practice, and results.
-- **Audio and mapping** capture the chosen recording and run analysis in a worker so long mapping
-  operations do not block the interface.
-- **Gameplay** uses the audio/video clock to schedule notes and judge inputs immediately. The
-  Three.js stage visualizes the song, notes, hits, and game events.
-- **API client** sends song/library operations and batches of run inputs to either the real backend
-  or the local Vite mock.
+- **UI:** search, song selection, settings, Music Bank, Practice, and results.
+- **Mapping:** captures and analyses audio off the main UI thread.
+- **Gameplay:** schedules notes from the player clock and judges input locally.
+- **API client:** saves charts and sends run-input batches for server review.
 
 ### Backend architecture
 
-The backend provides the shared API contract. It does not run the audio mapper: mapping happens in
-the browser. Its responsibilities are song storage, source lookup, and independent validation of
-gameplay runs.
+The backend stores and serves song data, looks up external sources, and independently reviews gameplay runs. It does not perform audio mapping.
 
 ```mermaid
-flowchart TD
-    Client["Frontend API client"] --> API["Spring Boot REST API"]
-    API --> Songs["SongController"]
-    API --> Sources["SourceController"]
-    API --> Play["PlayController"]
+flowchart LR
+    Client["Frontend API client"] --> API["REST controllers"]
+    API --> Songs["Song and library services"]
+    API --> Sources["YouTube and osu! services"]
+    API --> Review["Run and score review"]
     Songs --> Store["SongStore"]
-    Store --> Persistence["JSON song file"]
-    Store --> Supabase["Supabase Postgres (optional)"]
-    Sources --> YouTube["YouTubeService"]
-    Sources --> Fan["FanChartService"]
-    Fan --> Osu["Osu parser and chart conversion"]
-    Play --> Review["InputReview"]
-    Review --> Main["Java Main controller"]
-    Main --> Model["Song · Note · Queue · Score"]
-    Play --> Replay["RunReplay"]
-    Replay --> GameScore["GameScore"]
-    Replay --> Store
+    Store --> Data["JSON file or Supabase"]
+    Sources --> External["YouTube API / osu! charts"]
+    Review --> Model["Java Song, Note, Queue, Score"]
 ```
 
-- **SongController / SongStore** validate incoming song data, search and order the library, manage
-  favourites, and persist maps in a JSON file or Supabase.
-- **SourceController** exposes YouTube video search and osu! fan-chart retrieval. The osu! parser
-  converts a fan-made chart into the game's four-lane chart format.
-- **PlayController** reviews batched player inputs, rejects malformed or implausible input, and
-  routes accepted inputs through the Java `Main` and its `Song`/ `Queue` model.
-- **RunReplay / GameScore** independently count the recorded run against the chart before a best
-  score is kept. The backend therefore does not blindly trust a score reported by the browser.
+- **Song services:** validate, search, and persist mapped songs and favourites.
+- **Source services:** search YouTube and retrieve/convert osu! fan charts.
+- **Run review:** checks submitted inputs and replays them against the selected chart and Java model.
+- **Persistence:** local JSON by default; Supabase Postgres is optional.
+
 
 
 ## Final build: what changed from the specification
@@ -546,7 +359,7 @@ during implementation:
 | **Music Bank** | Save mapped songs so users do not wait for another mapping pass and get a consistent chart. | The Bank stores and searches mapped songs A–Z and loads an existing chart instead of mapping the song again. |
 
 
-### What the finished design taught us
+### Reflection
 
 - **Separation of concerns** means each part owns a distinct responsibility. The Java model owns
   song, note, queue, difficulty, and score data structures and their rules. The browser owns the
@@ -564,15 +377,22 @@ during implementation:
 
 ### D4 change feature: Ultra difficulty
 
-The original MVP listed Easy, Medium, and Hard. The D4 change feature was **Ultra**, a fourth
-difficulty above Hard. Ultra keeps the densest chart produced by the mapper, including its larger
-chords, while Easy, Medium, and Hard are progressively thinned versions of that chart.
+- The original MVP listed Easy, Medium, and Hard; **Ultra** is the D4 change feature and the fourth, densest difficulty.
+- Easy, Medium, and Hard are progressively thinned versions of the trained mapper's chart; Ultra retains the densest note selection and largest chords.
+- The change required four-level chart data, browser selection/playback, upgrades for older saved songs, and backend validation against the selected difficulty.
+- Ultra is **not** one of the two specified stretch goals.
 
-Adding Ultra required the difficulty ladder and chart data to support four levels rather than three.
-The browser presents and plays the new level, older saved songs can be upgraded to the current
-four-level ladder, and the backend validates a submitted run against the selected difficulty's
-chart. Ultra is the D4 change feature; it is not one of the two specified stretch goals.
 
+### Next steps
+
+The final build delivers the core playable loop, four difficulty levels, song mapping, saved charts, and run review. Remaining improvements are focused on compatibility and quality rather than unfinished core gameplay:
+
+- **Browser support:** investigate Safari and iOS audio capture and graphics limitations before enabling those platforms.
+- **Mapping quality:** continue evaluating trained and onset-based charts across more genres, recordings, and audio conditions.
+- **Performance and accessibility:** keep testing lower-end hardware, touch input, and readable visual feedback as the stage evolves.
+- **Maintenance:** keep the model, backend, and browser test suites aligned when the chart format or run-validation rules change.
+
+The two stretch goals specified in the project scope—**Keybinds** and **Music Bank**—are implemented. No additional stretch goal is being represented as a specified requirement.
 
 ## Attribution
 
@@ -609,11 +429,14 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `NewSongCheck` | Miles D'Antonio | Wrote it (GenAI-assisted); validates mapped-song data before it is accepted. |
 | `SongModel` | Miles D'Antonio | Wrote it (GenAI-assisted); adapts stored song data to the Java model using `SongWriter`. |
 | `RunReplay` | Miles D'Antonio | Wrote it (GenAI-assisted); validates and replays recorded run data for score-related operations. |
+| `InputReview` | Miles D'Antonio | Wrote it (GenAI-assisted); checks submitted gameplay inputs for invalid, duplicate, out-of-order, or implausible events. |
+| `RunFeel` | Miles D'Antonio | Wrote it (GenAI-assisted); summarizes reviewed-run performance patterns. |
+| `TileHeat` | Miles D'Antonio | Wrote it (GenAI-assisted); aggregates where players miss across reviewed runs. |
 | `SourceController` | Miles D'Antonio | Wrote it (GenAI-assisted); exposes YouTube search and fan-chart routes. |
 | `YouTubeService` | Miles D'Antonio | Wrote it (GenAI-assisted); looks up YouTube song videos. |
 | `FanChartService` | Miles D'Antonio | Wrote it (GenAI-assisted); finds and retrieves osu! fan charts. |
 | `Http` | Miles D'Antonio | Wrote it (GenAI-assisted); provides HTTP access used by source services. |
-| `PlayController` | Miles D'Antonio; Darsh Sharma | Listed in the earlier prototype documentation; verify against the current backend source before relying on it. The current `backend/README.md` does not list this class as part of the final API. |
+| `PlayController` | Miles D'Antonio; Darsh Sharma | Handles gameplay input and score-related API operations. |
 | `SupabaseSongs` | Miles D'Antonio | Wrote it (GenAI-assisted); persists the song bank in Supabase when configured. |
 | `HealthController` | Miles D'Antonio | Wrote it (GenAI-assisted); exposes the backend health check. |
 | `Osu` | Miles D'Antonio | Ported the frontend's osu! reader to Java (GenAI-assisted). |
@@ -642,16 +465,22 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `src/test/main/ScoreTest.java` | Sarah Schallon | Hit values, misses and miss hit results, null hits, combo and max-combo, accuracy, high score and reset behavior (GenAI-assisted). |
 | `src/test/main/MainTest.java` | Sarah Schallon | Controller construction, difficulty defaults, hit windows, invalid input, missed notes and upcoming-note preservation (GenAI-assisted). |
 | `src/test/main/GameScoreTest.java` | Miles D'Antonio | `GameScore` on the same run the browser's test uses (GenAI-assisted). |
-| `backend/src/test/.../ApiTests.java` | Miles D'Antonio | Every route against a fresh song bank (GenAI-assisted). |
-| `backend/src/test/.../PlayTests.java` | Miles D'Antonio | Playing through the controller: a press reaching Darsh's `Main`, the clock missing notes, practice's stretch, bad input turned down, a score kept only from a reviewed run (once), and the limits on starting runs and sending inputs (GenAI-assisted). |
-| `backend/src/test/.../MappingTests.java` | Miles D'Antonio | Name matching (near misses too), the song check and the osu! port (GenAI-assisted). |
-| `backend/src/test/.../RechartTests.java` | Miles D'Antonio | Older songs' charts made again on the new difficulty ladder: kept only when every tile was in their Ultra (GenAI-assisted). |
-| `backend/src/test/.../songs/RunReplayTests.java` | Miles D'Antonio | A recorded run checked against the chart and counted again through `GameScore`, Overdrive's grace included (GenAI-assisted). |
-| `backend/src/test/.../SupabaseTests.java` | Miles D'Antonio | The song bank in Supabase, against a stand-in for its REST API (GenAI-assisted). |
-| `backend/src/test/.../songs/InputReviewTests.java` | Miles D'Antonio | The controller's review of a run's inputs: malformed, out of order, past the end, double presses, faster than real time, too many presses, hits nobody pressed for (GenAI-assisted). |
-| `backend/src/test/.../HeatTests.java` | Miles D'Antonio | Where players miss: each checked run's tiles counted per tile, tiles that don't fit ignored (GenAI-assisted). |
-| `backend/src/test/.../FeelTests.java` | Miles D'Antonio | How a run felt: counted only from a run whose score was kept, once, answers it doesn't know refused (GenAI-assisted). |
-| `backend/src/test/.../BackendApplicationTests.java` | Miles D'Antonio | The app starts (generated by Spring Initializr). |
+| `backend/src/test/java/com/rhythmarchitect/backend/ApiTests.java` | Miles D'Antonio | Every route against a fresh song bank (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/PlayTests.java` | Miles D'Antonio | Playing through the controller: a press reaching Darsh's `Main`, the clock missing notes, practice's stretch, bad input turned down, a score kept only from a reviewed run (once), and the limits on starting runs and sending inputs (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/MappingTests.java` | Miles D'Antonio | Name matching (near misses too), the song check and the osu! port (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/RechartTests.java` | Miles D'Antonio | Older songs' charts made again on the new difficulty ladder: kept only when every tile was in their Ultra (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/songs/RunReplayTests.java` | Miles D'Antonio | A recorded run checked against the chart and counted again through `GameScore`, Overdrive's grace included (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/SupabaseTests.java` | Miles D'Antonio | The song bank in Supabase, against a stand-in for its REST API (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/songs/InputReviewTests.java` | Miles D'Antonio | The controller's review of a run's inputs: malformed, out of order, past the end, double presses, faster than real time, too many presses, hits nobody pressed for (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/HeatTests.java` | Miles D'Antonio | Where players miss: each checked run's tiles counted per tile, tiles that don't fit ignored (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/FeelTests.java` | Miles D'Antonio | How a run felt: counted only from a run whose score was kept, once, answers it doesn't know refused (GenAI-assisted). |
+| `backend/src/test/java/com/rhythmarchitect/backend/BackendApplicationTests.java` | Miles D'Antonio | The app starts (generated by Spring Initializr). |
+| `backend/src/test/java/com/rhythmarchitect/backend/Reviewed.java` | Miles D'Antonio | Shared test fixture for reviewed-run scenarios. |
+| `frontend/tests/unit/build-progress.test.ts` | Miles D'Antonio | Mapping progress and state transitions (GenAI-assisted). |
+| `frontend/tests/unit/drops.test.ts` | Miles D'Antonio | Song-section/drop detection (GenAI-assisted). |
+| `frontend/tests/unit/graphics.test.ts` | Miles D'Antonio | Graphics settings and rendering profiles (GenAI-assisted). |
+| `frontend/tests/unit/shape.test.ts` | Miles D'Antonio | Chart-shaping behavior (GenAI-assisted). |
+| `frontend/tests/unit/soundoff.test.ts` | Miles D'Antonio | Audio behavior when sound is disabled (GenAI-assisted). |
 | `frontend/tests/unit/engine.test.ts` | Miles D'Antonio | The game rules: judging, holds, combo, score, each tile's result in chart order (GenAI-assisted). |
 | `frontend/tests/unit/review.test.ts` | Miles D'Antonio | The controller's review, the mock backend's copy of the server's (GenAI-assisted). |
 | `frontend/tests/unit/leadline.test.ts` | Miles D'Antonio | Every difficulty as the song's own lines: the singing where it's sung, the drums where it isn't, every note of a piano solo on Ultra, the easier charts the same rhythm simplified, a returning phrase charted alike, lanes that mirror the tune, a piano chord as a chord on Ultra, every chart ending on a chord (GenAI-assisted). |
@@ -676,15 +505,11 @@ assistant) at the named person's direction, then run and reviewed by them.
 | `frontend/tests/unit/music.test.ts` | Miles D'Antonio | The menu music (GenAI-assisted). |
 | `frontend/tests/unit/perf.test.ts` | Miles D'Antonio | Tests graphics/performance profiles (GenAI-assisted). |
 | `frontend/tests/unit/stage-thread.test.ts` | Miles D'Antonio | Tests the stage worker/thread behavior (GenAI-assisted). |
-| `frontend/tests/e2e/app.spec.ts` | Miles D'Antonio | 23 browser tests: the whole game end to end, including the scope's bad input (GenAI-assisted). |
+| `frontend/tests/e2e/app.spec.ts` | Miles D'Antonio | Browser workflows for the full game, including the listening flow, gameplay, results, and responsive behavior (GenAI-assisted). |
 
 ### GenAI note
 
-We used GenAI as a development assistant, not as an unchecked source of finished code. The initial
-specification was drafted from a GenAI-generated template that the team completed. Claude Code
-(Anthropic) helped with implementation, test creation, code review, and debugging; the named
-contributors directed the work, evaluated suggestions, ran the application and tests, and decided
-what to keep. Attribution above identifies the classes and test files and describes that assistance.
+GenAI was used as a development assistant, not as an unchecked source of finished code. The team completed an initial specification drafted from a GenAI-generated template. Claude Code (Anthropic) assisted with implementation, test creation, code review, and debugging. Contributors directed the work, evaluated suggestions, ran the application and tests, and decided what to keep. The attribution tables identify the classes and test files and describe that assistance.
 
 **Since Deliverable 4**, our use became more targeted. Earlier work used broad prompts for
 brainstorming, architecture, and implementation. As the project matured, we used GenAI to compare
