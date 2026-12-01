@@ -590,7 +590,6 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     const mode = botRef.current;
     for (let l = 0; l < 4; l++) if (botRelease.current[l] && t >= botRelease.current[l]) { botRelease.current[l] = 0; release(l); }
     if (mode === 'off') return;
-    if (g.canOverdrive) handle(g.overdrive(t));
     while (botIdx.current < g.notes.length) {
       const n = g.notes[botIdx.current];
       const plan = botPlan(mode, n.idx);
