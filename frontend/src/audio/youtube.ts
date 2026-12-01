@@ -148,7 +148,13 @@ const waitFor = (test: () => boolean, ms: number, step = 50) => new Promise<bool
 /** Loads a video into the player (without playing it). Resolves to its length in seconds (0 if unknown yet). */
 export async function ytCue(videoId: string): Promise<number> {
   const p = await getPlayer();
-  if (cued !== videoId) {
+  // Mapping plays the selected video all the way to its end. If the player is still on
+  // that same video afterwards, cue it again before preview/gameplay: seeking an ended player
+  // without re-cueing can leave YouTube in its ended state and the newly mapped song stays silent.
+  const duration = p.getDuration();
+  const ended = state === YT_STATE.ENDED
+    || (state === YT_STATE.PAUSED && duration > 0 && p.getCurrentTime() >= duration - 0.25);
+  if (cued !== videoId || ended) {
     lastError = null;
     cued = videoId;
     clock.reset();
