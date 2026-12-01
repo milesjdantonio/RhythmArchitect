@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FollowClock } from '../../src/audio/clock';
-import { PROFILES, frameGate, gameProfile, isWebKit, setPerf } from '../../src/lib/perf';
+import { frameGate, gameProfile, isWebKit, setPerf } from '../../src/lib/perf';
 import { DEFAULTS } from '../../src/lib/settings';
 
 describe('the slewing video clock', () => {
