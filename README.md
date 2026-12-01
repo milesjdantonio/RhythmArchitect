@@ -1,36 +1,47 @@
 # Rhythm Architect
 
-**Name any song. Our AI maps it. You play it.**
+**Find a song. Turn its audio into a beatmap. Play it.**
 
-Type a song's title and artist, for example *Mr. Brightside* by *The Killers*. Rhythm Architect
-searches every song its AI has already mapped; if yours isn't there, generate its beatmap. The AI
-finds the track, finds every note in it, and builds a beatmap on four lanes with four
-difficulties, each a step up from the last. Every tile is a note in the song, at the moment you
-hear it:
+Search by song title and artist. If the song is already mapped, load its saved chart. If it is new,
+choose the YouTube upload you want, preview it, and let Rhythm Architect listen to that recording
+once. The mapping models run in your browser: they analyse the beat, identify note attacks, and
+build four playable charts. You play the original music; Rhythm Architect maps it rather than
+generating a replacement song.
 
-- **Easy**: the notes that stand out most, one at a time, with long holds where a sound rings.
-- **Medium**: more of them, closer together, a chord of two on the biggest hits.
-- **Hard**: most of the notes, more chords, shorter holds and taps under them.
-- **Ultra**: every note, chords on the biggest hits.
+The four difficulties form one ladder:
 
-Then you play it in a world of light that moves with the music, in the spirit of Tetris Effect.
-The AI doesn't make music. It maps the music you already love.
+- **Easy** — the strongest, most obvious notes, spaced for a first playthrough.
+- **Medium** — a denser selection, with more closely spaced notes and occasional chords.
+- **Hard** — more of the detected notes, more chords, and taps between longer holds.
+- **Ultra** — the densest chart, retaining nearly all of the trained mapper's selected notes and
+  the largest chords. Ultra was added as the D4 change feature.
+
+The stage responds to the music with light, motion, and effects. The goal is to make the song
+itself the centre of the experience: the AI does not make music; it maps the music you choose.
+
+### Three project demo tracks
+
+| **Song** | **Audio** | **Map** |
+|---|---|---|
+| Neon Blueprint | Built-in synth | Hand-mapped to show every effect |
+| Ink and Fury (organ toccata, C minor) | Real audio | Onset mapper |
+| The Restless Stacks (waltz, D minor, 3/4) | Real audio | Onset mapper |
+
+The mock bank also includes *One Dance* as a YouTube/fan-chart example. The two composed real-audio
+demo tracks were created for SchmollCrossword (MIT); see [NOTICE.md](NOTICE.md).
 
 **See it play:** `npm run video` records real gameplay to `docs/media/gameplay.webm` (no sound;
 the recordings are made locally and kept out of the repo). It shows the intro, searching for a
-song, a bot playing *Ink and Fury* on Hard with real audio and the dev tools open, *One Dance*
-from YouTube (its video in its spot under the stage, then in the game's corner), and the
-hand-mapped test song played badly enough to show misses and the results.
-`npm run video:overdrive` records the Overdrive update to `docs/media/overdrive.webm` (with a still
-of each level): the Background and key settings, the start card's Practice picker, a run that
-climbs through the three Overdrive levels to ×8, mashing the keys (strays
-drain the signal), and a part of a song practised on a loop at 75%.
+song, a bot playing *Ink and Fury* on Hard, *One Dance* from YouTube, and the hand-mapped test song
+played with misses and results.
+`npm run video:overdrive` records the Overdrive update to `docs/media/overdrive.webm`, including
+the three Overdrive levels, the key settings, the Practice picker, and a 75% practice loop.
 
 ## Project 3: Final build (Deliverable 5)
 
 CS 2114 · Software Design & Data Structures · Fall 2026. This is the final build of Rhythm Architect.
 It documents the working application, how to run the frontend and backend, how to run the test
-suites, the model/view separation, the Practice mode change feature, and the final class/test-file
+suites, the model/view separation, the Ultra difficulty D4 change feature, and the final class/test-file
 attribution and GenAI note. The project began with a Java model and a planned AI chart generator;
 the finished product is a browser-based rhythm game with a Java model, a React/TypeScript view,
 and a Spring Boot service for song data and related API operations.
@@ -54,50 +65,26 @@ java -cp out main.ModelDemo src/java/charts/ink-and-fury.chart hard # another ch
 java -cp out main.ModelDemo src/java/charts/one-dance.chart banana  # an unknown difficulty: Easy
 ```
 
-**The tests.** JUnit 5 tests for the model classes live in `src/test/main/` and run through the
-backend's Maven wrapper (Java 25). The backend test suite also covers the service and API behavior:
+Tests for the model, backend, and browser are documented together in the
+[Tests](#tests) section below.
 
-```bash
-cd backend
-./mvnw test "-Dtest=main.*Test"  # just the model's tests (Windows: .\mvnw.cmd ...)
-./mvnw test -Dtest=QueueTest     # one class
-./mvnw test -Dtest=PlayTests     # playing through the controller over the API (Main on the model)
-./mvnw test                      # every backend test (the model's and the API's)
-```
-
-The Java model classes are also compiled as part of the backend build. The frontend has its own
-Vitest unit suite (`npm test`) and Playwright browser suite (`npm run test:e2e`). Run all three
-suites before presenting the final build.
-
-In VS Code (Red Hat's Java extension and the Test Runner for Java), the Testing panel and the Run
-Test buttons in each test file run them too, and so does **Terminal → Run Task → Run model tests**.
-Turn off Oracle's Java extension for this workspace if it's installed: it reads the folders its own
-way and shows errors that aren't there.
-
-`node tools/export-charts.mjs` (from `frontend/`) writes the chart files again after the built-in
-songs change.
 
 ### Model, view, and service responsibilities
 
-The project keeps the Java model separate from the browser interface:
+The system is split by responsibility: Java owns the course model, the browser owns interaction and
+real-time play, and Spring Boot owns API operations, persistence, and server-side run review.
 
 - **Model — `src/java/main/`.** Plain Java classes represent songs, notes, difficulties, scores,
-  and the linked-node `Queue`. A `Song` stores a separate `Queue<Note>` for each difficulty;
-  `SongWriter` converts chart data into model objects. The model does not import React, browser
-  APIs, or Spring Boot.
-- **View — `frontend/`.** React, TypeScript, Tone.js, and three.js implement the screens,
-  audio playback, mapping workflow, gameplay, scoring display, and 3D presentation. The browser
-  keeps the real-time interaction responsive and does not wait for a network request for every
-  key press.
-- **Service/API — `backend/`.** Spring Boot provides the API used by the frontend for song
-  storage, search, favourites/library data, YouTube lookup, and osu! fan-chart retrieval. It
-  validates and stores song data and can use Supabase for persistent storage. It is not the
-  real-time gameplay loop, and the current API does not route each key press through `Main`.
+  and the linked-node `Queue`. `SongWriter` converts chart data into model objects.
+- **View — `frontend/`.** React and TypeScript own the screens, audio/video playback, mapping
+  workflow, immediate gameplay feedback, and 3D presentation.
+- **Backend — `backend/`.** Spring Boot exposes song/library/source APIs and reviews submitted
+  gameplay inputs against the Java model. The song bank uses a local JSON file or Supabase.
 
-The model can be compiled and tested without starting the browser. The frontend can run against
-its Vite mock API without starting Spring Boot; when using the deployed or local Spring Boot
-service, configure `VITE_API_BASE_URL`. This separation lets the view change its presentation and
-interaction without making the model depend on UI details.
+The frontend can run against its Vite mock API without Spring Boot. The Java model can be compiled
+and tested independently of the browser. The diagrams later in this README show how these parts
+communicate.
+
 
 ### Run the view
 
@@ -202,13 +189,13 @@ the mock: `cd backend && ./mvnw spring-boot:run`, and `VITE_API_BASE_URL=http://
   one button (or Enter) then says and starts what you chose, e.g. *Practise 0:20–0:30 · 75%*. It loops
   (Loop 2, 3...) until you stop it from the pause menu; nothing is saved and you can't fail. The song really slows down: the
   track, the synth, or YouTube's own player (at the nearest speed it has).
-- **Settings.** Volume and backing in 1% steps; **keybinds** (click a lane or Overdrive, press the
+- **Settings.** Volume; the backing groove remains enabled at a fixed 60% level; **keybinds** (click a lane or Overdrive, press the
   new key; keys swap rather than double up; every key shown in the game follows them); and
   **Background**: *Dynamic* (it follows the song, as before) or a fixed colour (Nebula, Ocean,
   Aurora, Rose, Ember, Gold) on the menu and in every song. **Graphics**: *Auto* (picked for the
   computer), *Full*, *Light* (the 3D stage with fewer effects and a lower resolution, for older or
-  built-in graphics) or *Simple* (a flat 2D stage and a still background); and the game's
-  **minimum requirements** (Chrome or Edge on a computer, WebGL 2, 4 cores and 4 GB to play, 8 GB
+  built-in graphics) or *Simple* (a flat 2D stage and a still background); a **frame-rate cap**
+  (30–144 FPS, default 60); and the game's **minimum requirements** (Chrome or Edge on a computer, WebGL 2, 4 cores and 4 GB to play, 8 GB
   to map new songs).
 - **Safari.** Not available yet: on Safari, and on every iPhone and iPad browser (they all use
   Safari's engine), the game shows a page saying so and pointing to Chrome or Edge (its stage and
@@ -274,25 +261,109 @@ npm run dev          # http://localhost:5173, with the mock backend at /api
 
 | Script | What it does |
 |---|---|
-| `npm run dev` / `build` / `preview` | Vite dev server, production build, preview the build |
-| `npm test` | Unit tests (Vitest): chart writer, onset mapper (with a band benchmark), game rules |
-| `npm run test:e2e` | Browser tests (Playwright): intro, search, the music bank, generating (listening pass and fan-chart fallback, with a fake YouTube player), favourites, playing, dev tools, pausing, failing, phone |
-| `npm run rive` / `rive:check` | Rebuild the `.riv` files from `frontend/tools/rive/art/`, and check them in the real runtime |
-| `npm run rive:bake` | Bake the hit and hold bursts to the sprite sheets the game's stage draws (`frontend/public/rive/baked/`) |
-| `npm run video:listen` | Record the listening and loading process (Generate → listen → map → chart → load → play) to `docs/media/listening.webm`; self-contained (own server, stand-in YouTube player) |
-| `npm run map` | Re-map the bundled test tracks with the onset mapper (`frontend/src/mapping/automap.ts`) |
-| `npm run video` | Record `docs/media/gameplay.webm` (needs `npm run dev`) |
-| `node tools/replay-listen.mjs <log.json>` | Replay a real listen from its log (dev tools on a mapped song → *Download listen log*: the timing only, no audio): how much of the song the recording holds, the gaps, when the tab was hidden |
+| `npm run dev` / `build` / `preview` | Start the Vite dev server, build the production app, or preview the build |
+| `npm run rive` / `rive:check` | Rebuild the `.riv` files from `frontend/tools/rive/art/` and check them in the runtime |
+| `npm run rive:bake` | Bake hit and hold bursts to the sprite sheets used by the stage |
+| `npm run video:listen` | Record the listening and mapping process |
+| `npm run map` | Re-map the bundled test tracks with the onset mapper |
+| `npm run video` / `video:overdrive` | Record gameplay demonstrations |
+| `node tools/replay-listen.mjs <log.json>` | Replay a saved listening-timing log (no audio is stored) |
 
-**Performance.** The game screen draws as "one stage". How it draws is a profile in
-`frontend/src/lib/perf.ts`: **B where the browser has WebGPU, A where it doesn't** (`gameProfile()`,
-set in `frontend/src/main.tsx`). The menus use the same system: the backdrop is the stage's sky on the graphics chip in its own worker (`background/sky.worker.ts`), the preview stage runs in a worker, and both (with Rive) draw at most 60 frames a second there (`MENU_FPS`); gameplay and the intro draw at the screen's rate.
-- **A · One stage** (WebGL): the backdrop drawn inside the 3D stage (`stage/sky.ts`, from the page backdrop's own simulation, `SynthScene.shapes()`), soft effects at half resolution (`stage/halfFx.ts`), the Rive hit and hold bursts baked to sprite sheets the stage draws (`npm run rive:bake` → `frontend/public/rive/baked/`, `stage/bursts.ts`), the whole stage in a worker (`stage/proxy.ts` on the page, `stage/stage.worker.ts`), and every main-thread animation on one shared loop (`lib/ticker.ts`, which falls back to a timer if the browser holds animation frames back).
-- **B · One stage, WebGPU**: A drawn with WebGPU. Every GLSL shader (`stage/shaders.ts`) is written again in TSL (`stage/gpu.ts`, loaded only by B's worker), tone-mapped per material so light adds up as in WebGL; points become instanced sprites. Falls back to WebGL 2 where the browser has no WebGPU. B also builds and draws every pipeline once while loading (no first-use hitches), merges the sky's passes, and plays the page's big moments (combo callout, section banner, countdown) with only transform and opacity moving: the callout is built once and kept, glows are gradients, not blurs.
 
-Both keep pooled judgements, a throttled HUD, and an eased video clock with a smooth start.
-`node tools/check/flow.mjs [outDir] [width] [height]` (from `frontend/`) screenshots the app's main
-views; `node tools/check/autoplay.mjs <songId> <difficulty>` has a bot play a song and screenshots it.
+Screenshots and bot-driven visual checks are available through
+`node tools/check/flow.mjs [outDir] [width] [height]` and
+`node tools/check/autoplay.mjs <songId> <difficulty>` (run from `frontend/`).
+
+
+## Tests
+
+The project has three test layers. Run the backend tests to cover the Java model and Spring API,
+the Vitest suite for frontend logic, and Playwright for browser-level workflows.
+
+### Run every test
+
+From the repository root, run the following commands in order:
+
+```powershell
+cd backend
+.\mvnw.cmd test
+
+cd ..\frontend
+npm install
+npm test
+npx playwright install chromium   # one-time browser setup
+npm run test:e2e
+```
+
+### Java model and backend tests
+
+The Java model tests in `src/test/main/` and the Spring Boot tests in
+`backend/src/test/java/` are both run by Maven from `backend/`. The Maven wrapper uses Java 25.
+
+```powershell
+cd backend
+.\mvnw.cmd test
+.\mvnw.cmd test "-Dtest=QueueTest"             # run one test class
+.\mvnw.cmd test "-Dtest=QueueTest,SongTest"   # run selected classes
+```
+
+Model test classes: `NodeTest`, `QueueTest`, `NoteTest`, `SongTest`, `SongWriterTest`,
+`ScoreTest`, `MainTest`, and `GameScoreTest`.
+
+Backend test classes: `ApiTests`, `PlayTests`, `MappingTests`, `RechartTests`,
+`RunReplayTests`, `SupabaseTests`, `InputReviewTests`, `HeatTests`, `FeelTests`, and
+`BackendApplicationTests`.
+
+### Frontend unit tests (Vitest)
+
+Run from `frontend/`:
+
+```powershell
+npm test
+npx vitest run tests/unit/automap.test.ts   # run one test file
+npx vitest                                # watch mode while developing
+```
+
+The unit tests cover:
+
+- **Gameplay and scoring:** `engine.test.ts`, `score.test.ts`, `review.test.ts`.
+- **Mapping and chart quality:** `automap.test.ts`, `automap-band.test.ts`, `beats.test.ts`,
+  `trained.test.ts`, `voice.test.ts`, `leadline.test.ts`, `lanes.test.ts`, `beatmap.test.ts`,
+  `sections.test.ts`, `upgrade.test.ts`.
+- **Playback and synchronization:** `youtube.test.ts`, `sync.test.ts`, `lag.test.ts`,
+  `slow.test.ts`, `notes.test.ts`.
+- **Backend-mirrored and library behavior:** `search.test.ts`, `bank.test.ts`, `heat.test.ts`,
+  `feel.test.ts`.
+- **Rendering infrastructure and menu audio:** `perf.test.ts`, `stage-thread.test.ts`,
+  `music.test.ts`.
+
+### Browser tests (Playwright)
+
+Run from `frontend/`. Install Chromium once if Playwright has not been set up on the machine:
+
+```powershell
+npx playwright install chromium
+npm run test:e2e
+npm run test:e2e -- --headed   # watch the browser while the tests run
+npx playwright test tests/e2e/app.spec.ts
+```
+
+The end-to-end suite exercises the real app in a browser, including search, the music bank,
+favourites, the listening flow with a fake YouTube player, the osu! fallback, gameplay, dev tools,
+pause/fail/results behavior, and responsive/mobile cases. The fake player and captured audio keep
+these tests independent of live YouTube and avoid downloading the large mapping models.
+
+### Build and type check
+
+```powershell
+cd frontend
+npm run typecheck
+npm run build
+```
+
+The build is not a substitute for tests, but it catches TypeScript errors and verifies the
+production bundle can be generated.
+
 
 ## The backend
 
@@ -310,213 +381,170 @@ Two backends implement all of it:
 - **`frontend/mock-server/`**: runs inside the Vite server when `VITE_API_BASE_URL` is empty and
   keeps its songs in `frontend/.data/songs.json`.
 
-The mock never makes up a song. Search pulls up songs that are already mapped. **Generate
-beatmap** maps a new one, and it plays from YouTube:
+The mock never invents a chart. Searching finds songs that have already been mapped. To map a new
+song, choose a YouTube result and select **Listen and map**. The browser captures the selected
+tab's audio; it does not download the audio or send it to the backend. If the browser cannot share
+tab audio (for example, Safari or Firefox), the app can use an osu! fan chart as a fallback.
 
-1. **Find the video.** Paste the song's YouTube link into Title, or type title and artist (searching
-   YouTube by name needs a free YouTube Data API key: `YOUTUBE_API_KEY` in `frontend/.env.local`, see
-   [docs/youtube-api.md](docs/youtube-api.md)). The video shows in YouTube's own embedded player. Its audio is never downloaded.
-   **Only songs:** search asks YouTube for its Music category, and every video, found or pasted, is
-   checked (`notSongReason` in `mock-server/match.ts`, `Matching` in the backend): a reaction,
-   tutorial, full album or ten-hour loop, or anything under 45 s or over 15 min, is refused with a
-   message saying why; with the API key, a pasted link must also be music on YouTube or look like
-   a song upload (a Topic or VEVO channel, "Official Audio", "Artist - Title").
-2. **Listen once.** Press *Listen and map* and share this tab with its audio. The song plays once
-   while the browser records what it hears (a short tick first measures the capture delay; at the
-   end the recording is filed by the video's position, one offset per stretch of steady playback,
-   so it stays seamless and nothing is lost when the page stalls: `placeChunks` in
-   `frontend/src/mapping/capture.ts`), then the onset mapper (`automap.ts`, in a worker) measures the beat
-   and every sound, a **trained mapper** (Ensomi R2, also in the browser) charts the song, and the
-   recording is dropped (see *How a map stays true to the song*). If the trained mapper can't, the
-   onset mapper's own charts are used. Only the tiles and a loudness curve for the visuals are kept. The
-   mapper finds notes with SuperFlux over a 24-bands-per-octave spectrogram, so a melody that only
-   changes pitch still gets its notes (on the benchmark in `frontend/tests/unit/automap-band.test.ts` it finds
-   every note, against 62-85% before); lanes follow pitch, or brightness for drums, ranked within
-   two bars. While it listens, the song fills in under the video as three rivers of light (lows,
-   mids, highs) and every note heard pops up as a star, building a constellation of the song, with
-   a count of the sounds heard; the whole screen around the dialog streams with light and rings
-   that follow the music (`ListenScope.tsx`, `ListenAura.tsx`). While it maps, a beam sweeps the
-   song; while the AI charts it, the measured sounds settle in, bar lines draw down, four lanes open
-   and threads of light reach from sounds to lanes; then every tile leaps into its lane, the screen
-   bursts, and the Easy, Medium, Hard and Ultra tile counts count up. If sharing is turned down or stops part-way, the dialog says so and offers to try again.
-   Typing a song that's already mapped shows it, without offering to generate it again.
-3. **Fallback: a fan chart.** Browsers that can't share a tab's sound at all (phones, Safari,
-   Firefox): the mock looks up a fan-made osu! chart of the song (osu!mania 4K first, then other key
-   counts, then osu! standard, converted) and lines it up with the video. The dev tools' *Song sync*
-   nudges it.
+The YouTube player remains embedded in the page and is docked below the stage on the menu or in a
+corner during gameplay. The game clock follows that player so the chart and original recording
+stay synchronized. YouTube search by title and artist requires `YOUTUBE_API_KEY`; pasting a video
+link does not require the search key. See [docs/youtube-api.md](docs/youtube-api.md).
 
-YouTube songs play in one embedded player that the screens dock into a corner (YouTube requires a
-visible player of 200×200 or more with nothing over it); the game clock follows the player. It
-only shows while the song plays. On the menu it has its own spot in the bar under the stage, in
-place of the cover (until the preview plays, the spot says how to start it), so it never covers
-the stage; in a game it sits in the top-left corner, and the Generate dialog shows the cued video, and players can't click or focus it: it's inert and
-the game drives it. Around it (never on it) sit a hairline frame with corner ticks and a glow on
-the beat. Label
-music won't play on a page opened as `127.0.0.1`: use `localhost`. Songs that earlier versions of
-the mock invented ("stand-in audio") are dropped from the store.
 
-It starts with three songs:
+## How mapping works
 
-| Song | Audio | Map |
-|---|---|---|
-| Neon Blueprint | Built-in synth | Hand-mapped to show every effect |
-| Ink and Fury (organ toccata, C minor) | Real audio | Onset mapper |
-| The Restless Stacks (waltz, D minor, 3/4) | Real audio | Onset mapper |
+The mapping pipeline runs in the browser. The selected YouTube audio is captured locally, analysed
+in a Web Worker, converted into four charts, and then saved as song data.
 
-The two real tracks were composed by Claude for SchmollCrossword (MIT); see [NOTICE.md](NOTICE.md).
-
-## How a map stays true to the song
-
-`frontend/src/mapping/automap.ts` finds every onset in the audio and times each one to its attack within a
-few milliseconds (attacks within 20 ms of a 16th are placed on it; the rest keep their exact time).
-How long each sound rings decides holds; its pitch decides the lane; the biggest downbeats become
-chords on Ultra. For songs mapped by listening, a trained mapper places the tiles (below); if it
-can't, `frontend/src/mapping/charts.ts` picks them from the measured sounds by how much they stand
-out, never at random and never adding a note that isn't there.
-
-Before that, two models run in the browser on what was heard (the mapping worker,
-`frontend/src/mapping/listen.worker.ts`; the audio still never leaves the page):
-
-- **The beat** (`beats.ts`): the Beat This! tracker (10 MB, `frontend/public/models/`) finds the beats and
-  downbeats; its grid sets the tempo, beat 0 and the meter (3 or 4) whenever its beat is steady beat
-  to beat for at least 40% of the song, even when it drifts off one straight grid (a long song, or the
-  capture slipping). When it finds no steady beat, the trained mapper's own, larger beat tracker
-  (the grid of the chart Ensomi writes, `osuGrid`) sets the tempo instead: right or exactly half or
-  double on 27 of 28 test songs, though it reads fast songs at half time. The onset mapper's own
-  estimate (which reads fast songs at 2/3 of their tempo) is left only for when neither is there. On 14 Creative Commons tracks with known tempos
-  (full length) it gets 11 right (two very slow songs at double time, one at 1.5 times) against 8 for
-  the onset estimate; the same 14 sped up to 200 BPM, over 6 minutes, through a simulated listen
-  (a coarse YouTube clock, page stalls): 12 right (one at half time, one wrong). (An earlier rule,
-  half the beats on one straight grid, threw away right tempos: a 200 BPM song was kept at 121.)
-- **The tiles** (`ensomi.ts`): Ensomi R2, a model trained on human-made osu!mania 4K charts, charts
-  the song from the audio (about 20 s on WebGPU for a 3-minute song, about 90 s without). Its model
-  (about 120 MB) downloads from Hugging Face while the song is listened to and stays in the
-  browser's cache. Its lowest star rating is usually about this game's Ultra (the whole chart), so
-  it charts at that rating; where Ultra would be thin (fast, intense songs, whose hardest stretches
-  2★ eases), it charts again busier and each 10 s of the song takes the chart nearest about two
-  tiles a beat. Its long notes are holds only where the sound under them rings for a fifth of
-  their length or more (the onset mapper measures how long each sound rings): the model writes
-  long notes out of habit, and charts were a third holds over sounds that had stopped. Then every
-  difficulty keeps a subset of its tiles (`thin.ts` `KEEP`): the strongest sounds, spaced out, each
-  stretch of the song keeping its share, each step about 0.7 of the tiles of the one above (Easy
-  about a third of Ultra, Medium half, Hard 0.7), with chords and holds coming in gradually (none
-  on Easy, a few on Medium's biggest hits, about one row in seven on Hard, all of the model's on
-  Ultra; Easy holds only the long ones). Measured on the two bundled songs (Nov 19), the ladder
-  went from ×1.35, ×1.8 to ×2.2, ×1.1 to ×1.15 (Medium to Hard doubling, Hard to Ultra hardly
-  anything) to about ×1.4 each step, and holds from up to 32% of the tiles to 3-8%. Songs saved before
-  Ultra (three charts) are upgraded when they load (`api/upgrade.ts`): the old Medium is Easy, the
-  old Hard is Ultra, and their best scores move with them.
-  Its tiles come about 29 ms early (measured on a groove with known hit times), so they move onto
-  the sounds the onset mapper measured.
-  Each difficulty's lanes are then flowed for its own speed (`lanes.ts`), never moving a tile in
-  time: thinning had kept the model's lanes, written for its whole chart, so an easier chart hopped
-  about 1.4 lanes from one tile to the next where human charts move about 1.1, with more quick
-  edge-to-edge jumps. Measured against 26 human charts (`patterns.ts`, `tools/map-human.mjs`), the
-  flowed charts sit within the human range on lane movement, quick repeats, jumps, one-hand runs,
-  lane balance and repeated patterns.
-  Then three things that human charts do (measured against the same 26 charts, Nov 19):
-  - *An exact rhythm.* The beat tracker's own beats make a beat map (`beatmap.ts`), so a song
-    whose tempo drifts still has an exact grid in each stretch, 16ths or triplets, and tiles go onto
-    it (within 20 ms) wherever its sounds clearly follow one: 44% of the tiles sit exactly on it,
-    from 12%. The check is strict: a looser one found a "grid" in random sounds.
-  - *Repeats charted alike* (`repeats.ts`): a phrase that repeats an earlier one keeps the same
-    moments and leans toward the same lanes (45% of repeated tiles in the same lane, from 37%;
-    the humans' charts: 43%).
-  - *Lanes that go with the tune*, and easier charts that follow one kind of sound through a
-    phrase rather than hopping between the kick and the melody (Easy hopped 30% of the time; the
-    humans' Easy charts 19%; ours now 24%, without catching fewer of the strong notes).
-  And the song's form (`sections.ts`, Nov 21): its sections found from what it repeats (each
-  phrase's sounds and its singing's rhythm and tune against every other phrase's: a chorus is its
-  melody coming back), not from loudness alone, and each section's density set by how intense it
-  is, held through the section, a chorus a little more each time it returns. Against the fan charts
-  of three pop songs, our density over the song now follows theirs (tiles per 4 bars: r −0.09 →
-  0.53) and moves as much as theirs does (spread 0.14 → 0.21; theirs 0.23); a returning section
-  keeps its first time's rhythm, and every chart ends on a chord. The start card shows it: the
-  chart's density through the song with its sections, the choruses lit (in practice, a section's
-  name loops it).
-  Every chart is then rated with osu!mania's star rating (the runtime's `starRating`), shown on the
-  start card. Easy is thinned to the same rating on every song (1.05 stars), Medium and Hard to even
-  steps between it and the song's Ultra, so each difficulty plays about as hard from song to song
-  (by share alone, Medium ranged 1.14-1.50 stars; now 1.19-1.39) and every step stays even.
-  What players miss is kept per tile from their checked runs (the server's `TileHeat`), and after
-  each kept run the results ask how the map felt (right, or off and why: the notes didn't match the
-  song, the timing, too hard, too easy; the server's `RunFeel`), so the mapper's rules can be
-  tuned from real play (`tools/heat-report.mjs`).
-- **If the trained mapper fails**: with WebGPU, Demucs (`stems.ts`) splits the song into drums,
-  bass, vocals and other so the onset mapper finds each part's sounds on its own (model about 172 MB,
-  cached likewise), and `charts.ts` picks the tiles as described above.
-
-## Layout
-
+```mermaid
+flowchart TD
+    A["Enter song title and artist"] --> B["Search mapped song bank"]
+    B -->|Already mapped| C["Load saved song and charts"]
+    B -->|Not mapped| D["Search YouTube videos"]
+    D --> E["Preview and select the correct upload"]
+    E --> F["Share this tab with audio and choose Listen and map"]
+    F --> G["Play the video once; capture tab audio"]
+    G --> H["Calibrate capture delay and align audio to video time"]
+    H --> I["Send captured samples to the mapping Web Worker"]
+    I --> J["Beat tracking and onset analysis"]
+    J --> K["Ensomi R2 trained chart generation"]
+    J --> L["Optional Demucs stem separation"]
+    L --> M["Hear vocal syllables and instrumental notes"]
+    M --> K
+    K -->|Chart succeeds| N["Shape Easy, Medium, Hard, Ultra"]
+    K -->|Model unavailable or fails| O["Use onset-mapper charts"]
+    O --> N
+    N --> P["Save chart through the API"]
+    P --> Q["Load and play the mapped song"]
+    F -->|Tab audio unavailable| R["Look up and convert an osu! fan chart"]
+    R --> P
 ```
-frontend/               the game: everything below runs from here (npm scripts, Vite, tests)
-  index.html            the app's page
-  lab/                  dev-only pages: the Rive lab and the burst baker (rive-lab.html, rive-bake.html)
-  public/               audio of the bundled tracks, the .riv files and their baked sprite sheets
-  src/
-    main.tsx, App.tsx   start-up and the routes
-    api/                types (the backend contract) and the client
-    audio/              playback (Tone.js: real tracks, synth songs, previews), YouTube, the menu's music
-    mapping/            the Generate pipeline: listening, the beat tracker, the onset mapper, the
-                        trained mapper, the beat map and repeated phrases, the song's form
-                        (its sections), charts, osu! fan charts, loudness and visual cues
-    library/            the songs cache, search and the music bank's letter groups
-    game/               rules (engine.ts), autoplay, the 2D fallback renderer
-    stage/              the three.js stage (Stage3D.ts, with its shaders, textures and particle forms),
-                        its worker, the WebGPU twins (gpu.ts) and the baked bursts
-    background/         the reactive backdrop and its workers
-    intro/              the opening (WorldIntro.ts) and its React wrapper
-    screens/            Workspace, Play and the music bank
-    components/         shared pieces (icons, loader, covers, song rows, video slots, settings)
-      menu/             Name a Song, favourites, now playing, difficulty, the waiting screen
-      play/             the HUD, callouts, judgements, hit bursts, start/pause cards, results, dev tools
-      generate/         the Generate dialog, the listening scope and aura
-    lib/                routes, settings, perf profiles, the shared frame loop, small helpers
-    rive/               the Rive React wrapper
-    lab/                scripts for the dev-only pages
-    styles/             tokens, global, then one sheet per area: workspace, intro, dialogs, video,
-                        game, feedback (loading, listening, failing), bank, background
-  mock-server/          the mock backend the dev server runs at /api
-    songs/              the songs it starts with (and their mapped charts in tracks/)
-  tools/                Rive generator (rive/), track mapper, safe browser
-    video/              the gameplay and listening recordings
-    check/              screenshots and the autoplay bot
-  tests/                unit/ and e2e/
-backend/                the Spring Boot backend (Java): songs, search, YouTube, fan charts
-src/java/main/          the model: Queue, Node, Note, the enums, Song, SongWriter, and ModelDemo (the driver)
-src/test/main/          the model's JUnit tests (run with ./mvnw test in backend/)
-src/java/charts/        the built-in songs' charts, for the model (frontend/tools/export-charts.mjs)
-docs/                   the backend contract (api.md), resources, media
+
+### What each stage does
+
+1. **Find the right recording.** The user searches by title and artist, previews candidate uploads,
+   and selects the exact YouTube video to map. This avoids mapping a cover, live version, or
+   unrelated upload by mistake.
+2. **Listen and align.** The browser asks permission to share the current tab's audio. A short
+   calibration tone measures capture delay. The listener records the song once and aligns captured
+   audio chunks to the YouTube player's timeline, including when the page stalls.
+3. **Analyse the sound.** The mapping worker estimates tempo, beat positions, meter, and note
+   attacks. SuperFlux detects changes in a log-frequency spectrogram, including melody notes that
+   change pitch without becoming louder. When WebGPU is available, Demucs can separate drums,
+   bass, vocals, and other instruments; vocal and instrumental note recognition adds more musical
+   detail.
+4. **Build the charts.** Ensomi R2 generates the main chart from the audio. The mapper aligns its
+   notes to measured attacks and the beat grid, filters implausible holds, arranges lanes, recognises
+   repeated phrases and song sections, and thins the result into Easy, Medium, Hard, and Ultra.
+   If trained mapping is unavailable or fails, the onset mapper's own charts are used.
+5. **Save and play.** Only the chart, song metadata, and mapping report are sent to the API. The
+   captured audio is discarded. The saved song can then be searched, favourited, loaded, and played.
+
+### Frontend architecture
+
+The frontend owns the player experience and the time-sensitive work. Gameplay input is judged
+locally for immediate feedback; input batches are also sent to the backend so a run can be reviewed.
+
+```mermaid
+flowchart TD
+    subgraph Browser["Browser · frontend/"]
+      UI["React screens and settings"]
+      Player["YouTube player / Tone.js audio"]
+      Listen["Tab audio capture and timing alignment"]
+      Worker["Mapping Web Worker"]
+      Models["Beat This! · Ensomi R2 · optional Demucs"]
+      Charts["Chart shaping and song data"]
+      Engine["Gameplay engine · timing · score · input"]
+      Stage["Three.js stage and visual effects"]
+      APIClient["Typed API client"]
+      UI --> Player
+      UI --> Listen
+      Listen --> Worker
+      Worker --> Models
+      Models --> Charts
+      Charts --> APIClient
+      UI --> Engine
+      Player --> Engine
+      Engine --> Stage
+      Engine -->|Batched run inputs and score| APIClient
+    end
+    APIClient -->|HTTP /api| Server["Spring Boot backend or Vite mock API"]
 ```
+
+- **React UI** handles search, song selection, settings, the music bank, Practice, and results.
+- **Audio and mapping** capture the chosen recording and run analysis in a worker so long mapping
+  operations do not block the interface.
+- **Gameplay** uses the audio/video clock to schedule notes and judge inputs immediately. The
+  Three.js stage visualizes the song, notes, hits, and game events.
+- **API client** sends song/library operations and batches of run inputs to either the real backend
+  or the local Vite mock.
+
+### Backend architecture
+
+The backend provides the shared API contract. It does not run the audio mapper: mapping happens in
+the browser. Its responsibilities are song storage, source lookup, and independent validation of
+gameplay runs.
+
+```mermaid
+flowchart TD
+    Client["Frontend API client"] --> API["Spring Boot REST API"]
+    API --> Songs["SongController"]
+    API --> Sources["SourceController"]
+    API --> Play["PlayController"]
+    Songs --> Store["SongStore"]
+    Store --> Persistence["JSON song file"]
+    Store --> Supabase["Supabase Postgres (optional)"]
+    Sources --> YouTube["YouTubeService"]
+    Sources --> Fan["FanChartService"]
+    Fan --> Osu["Osu parser and chart conversion"]
+    Play --> Review["InputReview"]
+    Review --> Main["Java Main controller"]
+    Main --> Model["Song · Note · Queue · Score"]
+    Play --> Replay["RunReplay"]
+    Replay --> GameScore["GameScore"]
+    Replay --> Store
+```
+
+- **SongController / SongStore** validate incoming song data, search and order the library, manage
+  favourites, and persist maps in a JSON file or Supabase.
+- **SourceController** exposes YouTube video search and osu! fan-chart retrieval. The osu! parser
+  converts a fan-made chart into the game's four-lane chart format.
+- **PlayController** reviews batched player inputs, rejects malformed or implausible input, and
+  routes accepted inputs through the Java `Main` and its `Song`/ `Queue` model.
+- **RunReplay / GameScore** independently count the recorded run against the chart before a best
+  score is kept. The backend therefore does not blindly trust a score reported by the browser.
+
 
 ## Final build: what changed from the specification
 
-The original specification described a Java-centered rhythm game in which `SongWriter` would call
-the Claude API to generate Easy, Medium, and Hard charts. The final product changed substantially
-as implementation and play-testing exposed better approaches:
+The original course design centred on a Java model and a planned Claude API chart generator, with
+Easy, Medium, and Hard as the difficulty levels. The final application grew well beyond that
+initial scope. The table separates changes to the original MVP from features that were explicitly
+listed as stretch goals.
 
-| Area | Original plan | Final implementation | Why it changed |
+### Changes beyond the original MVP specification
+
+| Area | Original specification | Final product | Why it changed |
 |---|---|---|---|
-| Beatmap generation | `SongWriter` would call Claude to create charts. | The browser listens to the selected YouTube tab, measures the audio, and uses a trained beatmap model (Ensomi R2) with signal-processing/onset analysis to create charts. | The Claude-generated charts were less musically accurate, slower, and costly. Local browser inference was faster, repeatable, and better aligned to the audio. |
-| Difficulties | Easy, Medium, and Hard. | Easy, Medium, Hard, and Ultra, with progressively denser charts. | The additional level gives experienced players a meaningful challenge and makes the difficulty ladder more consistent. |
-| Interface | A small Java-oriented game view was considered. | A browser application built with React, TypeScript, three.js, Tone.js, and Rive. | The web view made it possible to build a richer presentation, run on common desktop browsers, and use YouTube's embedded player. |
-| Song selection and playback | A simpler song input and generated chart flow. | Search existing mapped songs, choose a YouTube upload, preview it, listen once, and generate a chart from that selected video. | Choosing the upload avoids mapping the wrong version of a song; using the embedded player avoids downloading audio. |
-| Gameplay and presentation | Core falling-note gameplay. | A reactive 3D stage, audio-reactive backgrounds, holds/chords, key rebinding, results, Practice mode, and Overdrive. | Iterative play-testing showed where feedback, challenge, and presentation could make the game more complete. |
-| Persistence and deployment | Primarily a local course project. | A Spring Boot API, optional Supabase song storage, and a deployed web application. | The finished product needed to work beyond one development machine and preserve mapped songs. |
+| Mapping | The Java `SongWriter` was planned to use the Claude API to generate charts. | The browser captures the selected recording and uses beat tracking, onset analysis, and Ensomi R2 to build charts locally. | Listening to the actual recording gives the mapper timing evidence and avoids relying on generated notes that may not match the music. |
+| Difficulty ladder | Easy, Medium, and Hard. | Easy, Medium, Hard, and **Ultra**. | Ultra was added for D4 as the fourth, densest difficulty and gives experienced players a higher ceiling. |
+| Song discovery | A simpler song prompt / generation flow. | Search mapped songs, search YouTube, preview candidate uploads, and choose which recording to map. | Users need to select the correct version of a song before mapping it. |
+| Audio and playback | A basic rhythm-game playback flow. | Real YouTube audio, browser tab capture for mapping, synchronized playback, and an osu! fan-chart fallback. | This lets the game work with real music and provides an alternate mapping path when tab capture is unavailable. |
+| Game systems | The core note/queue/score model and basic play loop. | Holds, chords, timing grades, signal/health, stray-input penalties, Overdrive, Practice mode, and replay validation. | Play-testing exposed the need for more expressive note patterns, clearer feedback, challenge, and trustworthy scores. |
+| Presentation | A functional game view. | A reactive 3D stage, animated backgrounds, hit effects, section cues, and song-specific visual palettes. | The visual experience became part of how the game communicates rhythm and major musical moments. |
+| Service and persistence | A course-scale Java application. | A Spring Boot API, searchable song bank, favourites, optional Supabase persistence, and server-side run review. | The application needed to support saved maps and reliable play across sessions, not only a single local run. |
 
-### The D4 change feature: Practice mode
+### Specified stretch goals
 
-Practice mode lets a player select a section of a song, choose a supported playback speed
-(50%, 75%, or 100%), and loop that section without recording a normal score or failing the run.
-The player chooses the start and end points on the start card; the song, chart, and stage stay
-synchronized while the section repeats.
+These were named as non-essential features in the project specification, rather than additions invented
+during implementation:
 
-The model contribution is `Song.getChartBetween`, which returns the notes in the selected time
-range for the chosen difficulty. The view handles the selection controls, playback rate, loop,
-and synchronization between the audio/video clock and the stage. The feature showed that the
-model did not need to know about playback speed or UI controls: it only needed to provide the
-notes in the requested range. The view could then coordinate its own clocks without moving
-presentation or playback concerns into the model.
+| Stretch goal | User benefit in the specification | Final implementation |
+|---|---|---|
+| **Keybinds** | Let each player choose the inputs that feel comfortable for them. | Players can rebind the four lanes and Overdrive in Settings; assigned keys swap to avoid duplicate bindings. |
+| **Music Bank** | Save mapped songs so users do not wait for another mapping pass and get a consistent chart. | The Bank stores and searches mapped songs A–Z and loads an existing chart instead of mapping the song again. |
+
 
 ### What the finished design taught us
 
@@ -553,8 +581,8 @@ the Music Bank stores and retrieves previously mapped songs.
 | Segment | What to show |
 |---|---|
 | Product and MVP | Open the game, search for a built-in song, choose a difficulty, and play. |
-| D4 change feature | Select **Practice a part**, choose a range and speed, and show the loop repeating. |
-| Stretch goal | Trigger Overdrive and show the multiplier/visual state change. |
+| D4 change feature | Select **Ultra**, compare its denser chart with Hard, and play a short section. |
+| Stretch goals | Rebind a lane key and open the Music Bank to show saved songs. |
 | Bad input | Show a rejected invalid input or invalid request being handled without crashing. |
 | Tests and design | Show the passing Java, frontend unit, and browser test commands; explain the model/view/service responsibilities. |
 
