@@ -453,6 +453,39 @@
   .odfx-lost { top: auto; bottom: 170px; right: 14px; }
   .callout-num { font-size: 52px; }
   .callout.is-gold .callout-num { font-size: 60px; }
+  /* The controller's line is for the desktop's full panel; on a phone it covered the lanes. */
+  .hud-model { display: none; }
+}
+/* Phones held upright: the song's name on one line, and the panel one slim row (score, combo,
+   Overdrive) under it, ending above the far end of the lanes. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .hud-top { padding: 10px 10px 0; }
+  .hud-song { padding: 6px 12px; gap: 2px; max-width: 100%; }
+  .hud-title { font-size: 14px; }
+  .hud-song .label { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .hud-panel { top: 60px; left: 10px; right: 10px; max-width: none; grid-template-columns: auto auto minmax(0, 1fr); align-items: end; padding: 8px 12px; gap: 4px 16px; }
+  .hud-panel.has-video { right: auto; grid-template-columns: auto minmax(0, 120px); align-items: start; }
+  .hud-panel .label { font-size: 9px; }
+  .hud-stat { gap: 3px; }
+  .hud-score { font-size: 20px; }
+  .hud-combo { font-size: 26px; }
+  .hud-combo-row { gap: 8px; }
+  .combo-meter { width: 48px; height: 18px; }
+  .hud-od { gap: 4px; }
+}
+/* Phones held sideways (short screens): the strip above would cover half the lanes, so the panel
+   is a narrow column at the left, beside the track, and the song's name a slim pill. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-top { padding: 8px 12px 0; }
+  .hud-song { padding: 4px 12px; gap: 2px; }
+  .hud-title { font-size: 13px; }
+  .hud-song .label { font-size: 9px; }
+  .hud-panel, .hud-panel.has-video { top: 52px; left: max(10px, env(safe-area-inset-left)); width: min(150px, 21vw); padding: 8px 10px; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+  .hud-panel.has-video { width: auto; grid-template-columns: auto minmax(0, 110px); }
+  .hud-panel .hud-od .label { font-size: 9px; }
+  .hud-combo { font-size: 26px; }
+  .hud-score { font-size: 18px; }
+  .combo-meter { width: 56px; height: 20px; }
 }
 .dev-sync { display: grid; gap: 8px; margin-top: 12px; }
 .dev-sync p { margin: 0; }

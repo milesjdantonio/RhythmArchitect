@@ -712,7 +712,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     setPhase('playing');
     bus.emit('intensity', 0.3);
     // Test hook (dev builds only): lets the Playwright bot read the clock and the tiles.
-    if (import.meta.env.DEV) (window as unknown as { __rythm: unknown }).__rythm = { time: () => songTime(beat0.current), game: g };
+    if (import.meta.env.DEV) (window as unknown as { __rythm: unknown }).__rythm = { time: () => songTime(beat0.current), game: g, res: () => stage.current?.resolution };
     lastFrame.current = performance.now();
     cancelFrame(raf.current);
     raf.current = nextFrame(loop, ORDER.game);

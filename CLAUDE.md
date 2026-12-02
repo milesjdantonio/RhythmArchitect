@@ -235,7 +235,13 @@ The mapper's history (each round's measurements, what was tried and left out) is
   (`isWebKit`; "Open it anyway" for testing). For whoever fixes it: Safari draws with WebGL; its
   workers have no animation frames (the page sends `pulse`); in shaders never `pow()` a base that
   can go negative or `smoothstep` with edge0 >= edge1 (Apple's GPUs answer NaN). Judge by
-  screenshots from a Mac.
+  screenshots from a Mac. Also: no NaN may reach a vertex attribute (a JS `Math.pow` of a
+  negative base in a step function drew sparks as white discs); no canvas-gradient texture that
+  is stretched big (Safari dithers gradients with coloured noise: compute the pixels); Playwright's
+  WebKit is newer than Safari (its workers have animation frames), so check in real Safari:
+  Develop → Allow Remote Automation, then drive it with `safaridriver` (WebDriver screenshots).
+  In Low Power Mode Safari caps the page at 30 frames a second (not a stage worker's own frames):
+  frame-time rules must go by the rate frames come at, not a fixed 60 a second (dynamic resolution).
 
 ## After a change
 

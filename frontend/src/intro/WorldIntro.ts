@@ -64,18 +64,28 @@ function noise3(x: number, y: number, z: number) {
 }
 const fbm = (x: number, y: number, z: number) => noise3(x, y, z) * 0.55 + noise3(x * 2.1, y * 2.1, z * 2.1) * 0.3 + noise3(x * 4.3, y * 4.3, z * 4.3) * 0.15;
 
+/**
+ * A soft white disc: alpha 1 at the centre, 0.35 a quarter of the way out, 0 at the edge. Computed
+ * here, not drawn with a canvas gradient: Safari dithers canvas gradients with coloured noise,
+ * and stretched over a nebula that noise showed as polka dots of every colour.
+ */
 function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, 'rgba(255,255,255,1)');
-  r.addColorStop(0.25, 'rgba(255,255,255,0.35)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
+  const N = 128;
+  const px = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const r = Math.min(1, Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2));
+      const a = r < 0.25 ? 1 - (r / 0.25) * 0.65 : 0.35 * (1 - (r - 0.25) / 0.75);
+      const i = (y * N + x) * 4;
+      px[i] = px[i + 1] = px[i + 2] = 255;
+      px[i + 3] = Math.round(a * 255);
+    }
+  }
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
   return t;
 }
 

@@ -16,6 +16,7 @@ import { ORDER, nextFrame } from '../lib/ticker';
 /** The subset of YT.Player this app uses. */
 interface YTPlayer {
   cueVideoById(o: { videoId: string; startSeconds?: number }): void;
+  loadVideoById(o: { videoId: string; startSeconds?: number }): void;
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
@@ -66,6 +67,10 @@ let intent: 'play' | 'pause' = 'pause';
 let warming = false;
 /** The video has played since it was last asked to (see ytStarted). */
 let playedSinceAsk = false;
+/** Where the video last was while playing (s): a lost stream is loaded again from here (ytResume). */
+let playingPos = 0;
+/** Loading the video again after a lost stream: the clock holds here until it plays (ytTime). */
+let recoverAt: number | null = null;
 let volume = 80;
 const clock = new FollowClock();
 const listeners = new Set<(state: number) => void>();
@@ -157,6 +162,7 @@ export async function ytCue(videoId: string): Promise<number> {
   if (cued !== videoId || ended) {
     lastError = null;
     cued = videoId;
+    recoverAt = null;
     clock.reset();
     intent = 'pause';
     p.cueVideoById({ videoId, startSeconds: 0 });
@@ -203,6 +209,8 @@ export function ytPlayFrom(seconds: number) {
   if (!player) return;
   intent = 'play';
   playedSinceAsk = false;
+  recoverAt = null;
+  playingPos = Math.max(0, seconds);
   player.seekTo(Math.max(0, seconds), true);
   player.playVideo();
 }
@@ -214,7 +222,34 @@ export const ytStarted = () => playedSinceAsk;
 /** Asks again (YouTube sometimes stays paused after being asked to play). */
 export function ytNudge() { if (intent === 'play') player?.playVideo(); }
 export function ytPause() { intent = 'pause'; player?.pauseVideo(); }
-export function ytResume() { intent = 'play'; player?.playVideo(); }
+export function ytResume() {
+  intent = 'play';
+  if (!player) return;
+  if (cued && ytLost()) {
+    // The player lost its stream mid-song (Safari: YouTube's stream request rejected, error
+    // "ump.spsrejectfailure"; it drops back to unstarted with nothing loaded and reports no error).
+    // playVideo() does nothing then (or starts over from 0): load the video again where it was.
+    // (Lost again before an earlier try played: that try again, from the same spot.)
+    recoverAt ??= playingPos;
+    player.loadVideoById({ videoId: cued, startSeconds: recoverAt });
+    return;
+  }
+  player.playVideo();
+}
+/**
+ * The video was playing but the player has dropped back to unstarted with nothing loaded (see
+ * ytResume): asking it to play won't help, it has to load the video again.
+ */
+/** Loading the video again after a lost stream (see ytResume), not yet playing. */
+export const ytRecovering = () => recoverAt !== null;
+export function ytLost(): boolean {
+  if (!player || !playedSinceAsk) return false;
+  if (state !== YT_STATE.UNSTARTED && state !== YT_STATE.CUED) return false;
+  const f = player.getVideoLoadedFraction?.();
+  const empty = !(typeof f === 'number' && f > 0);
+  // Or it kept something loaded but forgot where it was (back at the start).
+  return empty || Math.abs((player.getCurrentTime() || 0) - (recoverAt ?? playingPos)) > 2;
+}
 
 /** The speeds YouTube's player offers (what it has said, or its usual list). */
 const YT_RATES = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -237,7 +272,16 @@ export function ytSetRate(rate: number): number {
 /** The video's position in seconds, smoothed (see clock.ts). */
 export function ytTime(): number {
   if (!player) return 0;
-  return clock.read(player.getCurrentTime() || 0, state === YT_STATE.PLAYING);
+  const raw = player.getCurrentTime() || 0;
+  if (recoverAt !== null) {
+    if (state === YT_STATE.PLAYING && raw >= recoverAt - 0.5) { recoverAt = null; clock.reset(); }
+    else return recoverAt;
+  }
+  // Dropped back (lost its stream, see ytLost) and reporting the start: hold where it was, not
+  // rewind the song, until it's loaded again.
+  if (intent === 'play' && playedSinceAsk && (state === YT_STATE.UNSTARTED || state === YT_STATE.CUED) && Math.abs(raw - playingPos) > 2) return playingPos;
+  if (state === YT_STATE.PLAYING) playingPos = raw;
+  return clock.read(raw, state === YT_STATE.PLAYING);
 }
 /** The player's own latest report of its position, unsmoothed (for the listen log). */
 export function ytRawTime(): number { return player?.getCurrentTime() || 0; }
@@ -348,5 +392,5 @@ export function dockInto(el: HTMLElement): () => void {
 
 /** Dev/test hook. */
 if (import.meta.env?.DEV && typeof window !== 'undefined') {
-  (window as unknown as { __yt: unknown }).__yt = { time: ytTime, state: ytState, cued: ytCued, raw: () => player?.getCurrentTime() ?? 0, dock: () => ({ follow, slots: slots.length, intent, warming, shown: dock?.dataset.shown }) };
+  (window as unknown as { __yt: unknown }).__yt = { time: ytTime, state: ytState, cued: ytCued, raw: () => player?.getCurrentTime() ?? 0, player: () => player, dock: () => ({ follow, slots: slots.length, intent, warming, shown: dock?.dataset.shown }) };
 }

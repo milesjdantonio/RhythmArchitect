@@ -170,6 +170,7 @@ export const audioRunning = () => unlocked && built && Tone.getContext().state =
  * intro's launch keeps a steady frame rate.
  */
 export async function wakeAudio() {
+  playThroughSilentSwitch();
   if (!unlocked) {
     await Tone.start();
     unlocked = true;
@@ -177,8 +178,19 @@ export async function wakeAudio() {
   if (Tone.getContext().state !== 'running') await Tone.getContext().resume();
 }
 
+/**
+ * iPhone and iPad: Web Audio follows the ring/silent switch (an "ambient" session), so with the
+ * switch on silent the song played muted. The song is the game's sound: ask for a "playback"
+ * session, as a music app does (Safari 17+; other browsers don't have audioSession).
+ */
+function playThroughSilentSwitch() {
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  try { if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback'; } catch { /* not settable */ }
+}
+
 /** Must be called from a click or key press the first time (browser autoplay rules). */
 export async function unlockAudio() {
+  playThroughSilentSwitch();
   if (!unlocked) {
     await Tone.start();
     unlocked = true;

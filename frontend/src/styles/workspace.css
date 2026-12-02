@@ -411,3 +411,10 @@
   .diff-best { display: none; }
   .now-actions { display: grid; grid-template-columns: auto 1fr; }
 }
+/* Phones held sideways (short screens): the stage and its song card fit one screen, so Play is
+   never below the fold. */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 980px) {
+  .play-side { height: calc(100svh - 2 * var(--space-3)); min-height: 0; }
+  .stage-screen { grid-template-rows: minmax(110px, 1fr) auto; gap: var(--space-2); }
+  .now-playing .diff-option { padding-block: 6px; }
+}

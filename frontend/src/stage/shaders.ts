@@ -21,7 +21,9 @@ export const HIGHWAY_FRAG = /* glsl */ `
     float x = vPos.x;               // across, -W/2..W/2
     float u = (x + uWidth * 0.5) / uWidth;
     vec3 hue = mix(uHueA, uHueB, u);
-    float fade = smoothstep(uLen, uLen * 0.5, d) * smoothstep(-2.5, 0.0, d);
+    // (Falling edges are written 1 - smoothstep(lo, hi): smoothstep with edge0 >= edge1 is
+    // undefined, and Apple's GPUs answer NaN.)
+    float fade = (1.0 - smoothstep(uLen * 0.5, uLen, d)) * smoothstep(-2.5, 0.0, d);
     vec3 col = vec3(0.008, 0.012, 0.03);
     // Fine dotted grid on the glass, like a matrix.
     float lanePos = u * 4.0;
@@ -77,8 +79,9 @@ export const WALL_FRAG = /* glsl */ `
     // Dark until something lights it (uLit); the light first stretches from the hit line to the
     // far end (uReach 0..1, a bright front leading it), then holds and fades.
     float reach = uReach * (uLen + 2.0);
-    float lit = smoothstep(reach + 1.2, reach - 0.6, d) * uLit;
-    float fade = smoothstep(uLen + 0.5, uLen * 0.88, d) * smoothstep(-2.0, 0.5, d);
+    // (Falling edges as 1 - smoothstep(lo, hi): see HIGHWAY_FRAG.)
+    float lit = (1.0 - smoothstep(reach - 0.6, reach + 1.2, d)) * uLit;
+    float fade = (1.0 - smoothstep(uLen * 0.88, uLen + 0.5, d)) * smoothstep(-2.0, 0.5, d);
     float a = pow(max(0.0, 1.0 - h), 2.6) * fade * lit * (0.5 + uBeat * 0.35 + uFever * 0.3);
     vec3 c = mix(uColor, vec3(1.0, 0.85, 0.55), uFever * 0.6);
     vec3 col = c * (1.0 + (1.0 - h) * 0.8) * a;
@@ -179,7 +182,8 @@ export const SPARK_VERT = /* glsl */ `
     vAlpha = aAlpha;
     vColor = aColor;
     #ifdef CULL_DEAD
-    if (aAlpha <= 0.0) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    // (Written as !(a > 0) so a NaN alpha is culled too.)
+    if (!(aAlpha > 0.0)) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     #endif
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_PointSize = min(aSize * (300.0 / -mv.z), 26.0) * uPointScale;

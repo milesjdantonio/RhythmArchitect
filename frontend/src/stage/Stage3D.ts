@@ -80,9 +80,16 @@ const MAX_DPR = 1.75;
  * down, so it doesn't see-saw). The layout never changes, only how many pixels are drawn: an
  * integrated graphics chip on a 2880x1800 screen drew ~4 million pixels a frame at 1.75x and fell
  * to ~10 frames a second.
+ * "Slow" is against the rate frames can come at all (the screen's, or a cap's): Safari draws pages
+ * at 30 a second in Low Power Mode (Mac and iPhone), every frame 33 ms however little is drawn, and
+ * against a fixed RES_SLOW the stage stepped down to RES_MIN within seconds for nothing (blurry).
+ * So a frame is slow past RES_SLOW or RES_SLOW_SHARE of that rate's interval, whichever is longer.
  */
 const RES_WINDOW = 45;
 const RES_SLOW = 0.022;
+const RES_SLOW_SHARE = 1.3;
+/** How fast the remembered quickest rate is forgotten, per window (a move to a slower screen). */
+const RES_BEST_FORGET = 1.02;
 const RES_STEP = 0.85;
 const RES_MIN = 0.5;
 /** Light graphics: the share of the resolution drawn at least and at most. */
@@ -736,8 +743,9 @@ export class Stage3D {
   private resCount = 0;
   private resChangedAt = -Infinity;
   private resLoweredAt = -Infinity;
-  /** The shortest frame interval seen lately: the screen's own rate. */
-  private resBest = 1;
+  /** The shortest frame interval lately (a window's 10th percentile, so a stray bunched pair of
+   * frames doesn't count): the screen's own rate, or the cap's. */
+  private resBest = Infinity;
 
   /** The share of the full resolution the stage draws now (dev tools, tests). */
   get resolution() { return this.resScale; }
@@ -746,7 +754,14 @@ export class Stage3D {
   private pagePaced = false;
   /** The page made a frame, `interval` s after its last one: what the dynamic resolution goes by. */
   pageFrame(interval: number) {
-    this.pagePaced = true;
+    if (!this.pagePaced) {
+      // Until now its own frames went in (before the song, the page sends none): they can come
+      // faster than the page's (Safari caps the page at 30 a second in Low Power Mode, not the
+      // worker), so start over from the page's own.
+      this.pagePaced = true;
+      this.resCount = 0;
+      this.resBest = Infinity;
+    }
     this.adaptResolution(interval, performance.now() / 1000);
   }
 
@@ -754,18 +769,19 @@ export class Stage3D {
   private adaptResolution(interval: number, now: number) {
     if (!(interval > 0) || interval > 0.5) return; // a stall or a hidden tab says nothing about drawing
     this.resTimes[this.resCount++] = interval;
-    this.resBest = Math.min(this.resBest * 1.002, interval); // forgets slowly, follows a faster screen at once
     if (this.resCount < RES_WINDOW) return;
     this.resCount = 0;
     this.resSorted.set(this.resTimes);
     this.resSorted.sort();
+    // Forgets slowly, follows a faster rate at once.
+    this.resBest = Math.min(this.resBest * RES_BEST_FORGET, this.resSorted[Math.floor(RES_WINDOW * 0.1)]);
     // The slow quarter of the frames: drawing that falls behind shows as a share of long frames
     // between ones on time (the median stays on time at ~40 a second), so it goes by the 75th.
     const median = this.resSorted[RES_WINDOW >> 1];
     const slow = this.resSorted[Math.floor(RES_WINDOW * 0.75)];
     if (now - this.resChangedAt < 1.5) return;
     let next = this.resScale;
-    if (slow > RES_SLOW && this.resScale > this.resMin) {
+    if (slow > Math.max(RES_SLOW, this.resBest * RES_SLOW_SHARE) && this.resScale > this.resMin) {
       next = Math.max(this.resMin, this.resScale * RES_STEP);
       this.resLoweredAt = now;
     } else if (median < Math.max(this.resBest * 1.25, 1 / 200) && this.resScale < this.resMax && now - this.resLoweredAt > RES_HOLD) {
@@ -774,15 +790,22 @@ export class Stage3D {
     if (next !== this.resScale) {
       this.resScale = next;
       this.resChangedAt = now;
-      this.resize();
+      this.resizeDue = true;
     }
   }
+
+  /**
+   * A resize waiting for the next frame. Resizing clears the canvas; done outside a frame (a
+   * worker's message), Safari shows that empty canvas until the next draw: the screen flashed
+   * black each time the dynamic resolution stepped. So it's done just before a frame draws.
+   */
+  private resizeDue = false;
 
   /** In a worker: the page's new size for the stage. */
   setSurface(width: number, height: number, dpr: number) {
     if (isElement(this.host)) return;
     this.host.width = width; this.host.height = height; this.host.dpr = dpr;
-    this.resize();
+    this.resizeDue = true;
   }
 
   /** Which graphics API is drawing: WebGPU, or WebGL (including WebGPU's fallback when the browser has none). */
@@ -1877,6 +1900,7 @@ export class Stage3D {
   frame(t: number, notes?: StageNote[], from = 0) {
     const now = performance.now() / 1000;
     if (this.lastT && !this.pagePaced) this.adaptResolution(now - this.lastT, now);
+    if (this.resizeDue) { this.resizeDue = false; this.resize(); }
     const dt = Math.min(0.05, Math.max(0, now - (this.lastT || now)));
     this.lastT = now;
     this.clock += dt;
@@ -1891,6 +1915,10 @@ export class Stage3D {
       this.ghostPrev = songT;
       for (const n of this.ghostNotes) {
         if (!n.judged && songT >= n.time) {
+          // Long gone (the clock jumped: the menu taking the song over mid-way from the end
+          // screen, a preview starting part-way in): passed quietly. Hitting them all would burst
+          // hundreds of hit effects in one frame (a flash of white blocks).
+          if (songT - n.time > 0.25 && songT >= n.end) { n.judged = 'perfect'; n.holdResult = 'done'; continue; }
           const r = Math.random();
           const kind: HitKind = r < 0.78 ? 'perfect' : r < 0.95 ? 'great' : 'good';
           n.judged = kind;
@@ -2166,7 +2194,10 @@ export class Stage3D {
       }
       S.pos[j] += S.vel[j] * dt; S.pos[j + 1] += S.vel[j + 1] * dt; S.pos[j + 2] += S.vel[j + 2] * dt;
       if (S.pos[j + 1] < 0.02) { S.pos[j + 1] = 0.02; S.vel[j + 1] *= -0.3; }
-      const k = S.age[i] / S.life[i];
+      // (Clamped: the age just stepped can pass the life, and pow() of a negative base is NaN. A
+      // NaN alpha slips past the shader's dead-spark cull and Apple's GPUs draw it as a solid white
+      // disc: a white flash at the end of every spark on Safari.)
+      const k = Math.min(1, S.age[i] / S.life[i]);
       S.alpha[i] = (k < 0.06 ? k / 0.06 : 1) * Math.pow(1 - k, 1.6);
     }
     this.live = live;

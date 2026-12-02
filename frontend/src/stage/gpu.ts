@@ -97,7 +97,8 @@ export function highway(u: Uniforms, params: THREE.MaterialParameters, W: number
     const d = vPos.y, x = vPos.x;
     const u0 = x.add(W * 0.5).div(W);
     const hue = mix(n.uHueA, n.uHueB, u0);
-    const fade = smoothstep(n.uLen, n.uLen.mul(0.5), d).mul(smoothstep(-2.5, 0, d));
+    // Falling edges as 1 - smoothstep(lo, hi), as in shaders.ts (edge0 >= edge1 is undefined).
+    const fade = float(1).sub(smoothstep(n.uLen.mul(0.5), n.uLen, d)).mul(smoothstep(-2.5, 0, d));
     const col = vec3(0.008, 0.012, 0.03).toVar();
     const lanePos = u0.mul(4);
     const tAt = n.uTime.add(d.div(n.uSpeed));
@@ -135,8 +136,8 @@ export function wall(u: Uniforms, params: THREE.MaterialParameters, maxClimb: nu
     const h = uv().y;
     const d = float(1).sub(uv().x).mul(n.uLen);
     const reach = n.uReach.mul(n.uLen.add(2));
-    const lit = smoothstep(reach.add(1.2), reach.sub(0.6), d).mul(n.uLit);
-    const fade = smoothstep(n.uLen.add(0.5), n.uLen.mul(0.88), d).mul(smoothstep(-2, 0.5, d));
+    const lit = float(1).sub(smoothstep(reach.sub(0.6), reach.add(1.2), d)).mul(n.uLit);
+    const fade = float(1).sub(smoothstep(n.uLen.mul(0.88), n.uLen.add(0.5), d)).mul(smoothstep(-2, 0.5, d));
     const oneH = float(1).sub(h);
     const a = pow(max(0, oneH), 2.6).mul(fade).mul(lit).mul(n.uBeat.mul(0.35).add(0.5).add(n.uFever.mul(0.3)));
     const c = mix(n.uColor, vec3(1, 0.85, 0.55), n.uFever.mul(0.6));
