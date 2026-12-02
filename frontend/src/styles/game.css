@@ -92,6 +92,9 @@
 .hud-od-fire { position: relative; overflow: hidden; pointer-events: auto; text-shadow: none; border-color: hsl(var(--odn, var(--od)) var(--odns, var(--ods, 100%)) 70% / 0.85); color: hsl(var(--odn, var(--od)) var(--odns, var(--ods, 100%)) 92%);
   background: hsl(var(--odn, var(--od)) calc(var(--odns, var(--ods, 100%)) * 0.8) 30% / 0.6); box-shadow: 0 0 20px -4px hsl(var(--odn, var(--od)) var(--odns, var(--ods, 100%)) 60%); animation: od-ready 0.6s ease-in-out infinite alternate; }
 /* A sheen sweeps across the button while it waits. */
+/* Phones' copy of the button, under the pads (shown by the phone layouts below; no key hint there). */
+.hud-od-touch { display: none; position: fixed; left: 0; right: 0; z-index: 4; width: max-content; margin-inline: auto; align-items: center; justify-content: center; border-radius: 999px; }
+.hud-od-touch kbd { display: none; }
 .hud-od-fire::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; will-change: transform;
   background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.45), transparent); animation: od-shimmer 1.1s linear infinite; }
 @keyframes od-ready { to { opacity: 0.65; } }
@@ -472,6 +475,10 @@
   .hud-combo-row { gap: 8px; }
   .combo-meter { width: 48px; height: 18px; }
   .hud-od { gap: 4px; }
+  /* The Overdrive button: in the empty band under the pads, where the thumbs already are, and big
+     enough to tap (not up in the strip). Fixed, so it leaves the panel; no key hint on a phone. */
+  .hud-od .hud-od-fire { display: none; }
+  .hud-od-touch { display: inline-flex; bottom: calc(env(safe-area-inset-bottom) + 28px); max-width: calc(100vw - 32px); min-height: 48px; padding: 0 28px; font-size: 13px; letter-spacing: 0.14em; }
 }
 /* Phones held sideways (short screens): the strip above would cover half the lanes, so the panel
    is a narrow column at the left, beside the track, and the song's name a slim pill. */
@@ -486,6 +493,9 @@
   .hud-combo { font-size: 26px; }
   .hud-score { font-size: 18px; }
   .combo-meter { width: 56px; height: 20px; }
+  /* The Overdrive button: under the pads (a slim band on a short screen), not in the narrow column. */
+  .hud-od .hud-od-fire { display: none; }
+  .hud-od-touch { display: inline-flex; bottom: max(6px, env(safe-area-inset-bottom)); min-height: 36px; padding: 0 24px; }
 }
 .dev-sync { display: grid; gap: 8px; margin-top: 12px; }
 .dev-sync p { margin: 0; }

@@ -231,8 +231,8 @@ The mapper's history (each round's measurements, what was tried and left out) is
 - Keep the 2D fallback (`src/game/render.ts`) working.
 - **Graphics levels** (`lib/graphics.ts`): Auto picks Simple (2D stage, still background), Light or
   Full from the machine. Settings lists the minimum requirements; keep them true.
-- **Not available on Safari**: `main.tsx` renders `components/Unsupported.tsx` on Safari's engine
-  (`isWebKit`; "Open it anyway" for testing). For whoever fixes it: Safari draws with WebGL; its
+- **Safari** (Mac, and every browser on iPhone and iPad; `isWebKit`): plays like the others since
+  Dec 2026 (it was shut out before, until these were found). Safari draws with WebGL; its
   workers have no animation frames (the page sends `pulse`); in shaders never `pow()` a base that
   can go negative or `smoothstep` with edge0 >= edge1 (Apple's GPUs answer NaN). Judge by
   screenshots from a Mac. Also: no NaN may reach a vertex attribute (a JS `Math.pow` of a

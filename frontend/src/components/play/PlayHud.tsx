@@ -121,6 +121,9 @@ export function PlayHud({ song, difficulty, section, hud: hudStore, clock, bot, 
         </dl>
         {model && <ModelLine store={model} />}
       </aside>
+      {/* Phones: the Overdrive button under the pads instead (game.css shows one or the other).
+          Outside the panel, which dims and greys while the run fails. */}
+      <OverdriveFire hud={hud} keyName={overdriveKey} onFire={onOverdrive} className="hud-od-touch" />
     </>
   );
 }
@@ -173,12 +176,21 @@ function Overdrive({ hud, keyName, onFire }: { hud: HudState; keyName: string; o
         <span style={{ transform: `scaleX(${fill})` }} />
         {level > 0 && <span className="hud-od-charge" style={{ transform: `scaleX(${hud.charge})` }} />}
       </div>
-      {ready && (
-        <button type="button" className="btn btn-sm hud-od-fire" onClick={onFire} onPointerDown={(e) => e.stopPropagation()}>
-          {level ? `Overdrive ${OVERDRIVE_ROMAN[next]}` : 'Overdrive ready'} <kbd>{keyName}</kbd>
-        </button>
-      )}
+      <OverdriveFire hud={hud} keyName={keyName} onFire={onFire} />
     </div>
+  );
+}
+
+/** Overdrive's button, with a full charge (below the top level): it sets Overdrive off, as its key does. */
+function OverdriveFire({ hud, keyName, onFire, className = '' }: { hud: HudState; keyName: string; onFire: () => void; className?: string }) {
+  const level = hud.overdrive;
+  if (!(hud.charge >= 1 && level < MAX_OVERDRIVE)) return null;
+  const next = Math.min(MAX_OVERDRIVE, level + 1);
+  return (
+    <button type="button" className={`btn btn-sm hud-od-fire ${className}`} onClick={onFire} onPointerDown={(e) => e.stopPropagation()}
+      style={{ ...overdriveVars(level || 1), ...overdriveVars(next, 1, 0, ['--odn', '--odns']) } as React.CSSProperties}>
+      {level ? `Overdrive ${OVERDRIVE_ROMAN[next]}` : 'Overdrive ready'} <kbd>{keyName}</kbd>
+    </button>
   );
 }
 
