@@ -27,7 +27,7 @@
 
 import type { Chart, ChartNote, Difficulty, MapReport, SoundEvent } from '../api/types';
 import { KEEP } from './thin';
-import { barOf, beatAt, divisionAt, secAt, type BeatMap } from './beatmap';
+import { barOf, beatAt, divisionAt, freeAt, secAt, type BeatMap } from './beatmap';
 import type { Syllable } from './voice';
 import { louderThan, type DecodedLevels } from './levels';
 import { phraseFeatures, reportSections, songForm, type SongForm } from './sections';
@@ -112,6 +112,8 @@ const RUN_EVEN = 0.5;
 /** Lateness measured within ±this (s), and only from at least LATE_MIN notes. */
 const LATE_MAX = 0.045;
 const LATE_MIN = 24;
+/** Where no beat holds (beatmap.ts BeatMap.free), a sound goes onto a 16th only within this (s). */
+const FREE_SNAP = 0.015;
 /** A note at least this long (s) and this many beats is a hold. */
 const HOLD_SEC = 0.4;
 const HOLD_BEATS = 0.75;
@@ -311,6 +313,14 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
   /** The grid's point for a sound at `sec`: its stretch's division (16ths where none holds, triplets only where clearly so). */
   const snap = (sec: number) => {
     const b = beatOf(sec);
+    // No beat to keep to here (a free-time intro): onto the guessed grid's 16th only when the sound
+    // is already that near it (FREE_SNAP), else where it's heard. Kept all at their own times, a
+    // drifting live band's loose bars (Deftones' change) stopped lining up: its Medium's returns
+    // 61% → 55%.
+    if (map && freeAt(map, b)) {
+      const q = Math.round(b * 4) / 4;
+      return Math.abs(secOf(q) - sec) <= FREE_SNAP ? q : b;
+    }
     const d = map ? divisionAt(map, b) : 4;
     if (d) return Math.round(b * d) / d;
     const four = Math.round(b * 4) / 4, three = Math.round(b * 3) / 3;

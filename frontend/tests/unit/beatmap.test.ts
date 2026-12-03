@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SoundEvent } from '../../src/api/types';
-import { beatAt, beatMap, beatPlace, divisionAt, secAt, snapSec } from '../../src/mapping/beatmap';
+import { beatAt, beatMap, beatPlace, divisionAt, freeAt, secAt, snapSec } from '../../src/mapping/beatmap';
 import { findRepeats, twinSec } from '../../src/mapping/repeats';
 
 /** A song's beats: `n` of them from `at`, each `gap(i)` seconds after the last, the tracker's jitter (20 ms frames) on top. */
@@ -57,6 +57,35 @@ describe('the beat map', () => {
     const map = beatMap({ beats: tracked }, s, { spb: 0.5, offset: 0.5, meter: 4 })!;
     const held = Array.from({ length: 70 }, (_, i) => divisionAt(map, i + 5)).filter((d) => d > 0).length;
     expect(held).toBeLessThan(10);
+  });
+
+  it('keeps one feel through a shuffle: a few bars that read as 16ths take its triplets', () => {
+    // A song in 8th triplets throughout (All I Want for Christmas Is You's shuffle), except two bars
+    // whose sounds land on the beat and the 8th only (a sung line; on their own they read as 16ths).
+    const { truth, tracked } = song(120, () => 0.4, 0.5, 0);
+    const s: number[] = [];
+    for (let i = 0; i + 1 < truth.length; i++) {
+      const parts = i >= 56 && i < 64 ? [0, 0.5] : [0, 1 / 3, 2 / 3];
+      for (const k of parts) s.push(truth[i] + 0.4 * k);
+    }
+    const map = beatMap({ beats: tracked }, s, { spb: 0.4, offset: 0.5, meter: 4 })!;
+    expect([3, 6]).toContain(divisionAt(map, 30));
+    expect([3, 6]).toContain(divisionAt(map, 60));
+  });
+
+  it('marks a free-time intro free, and the steady song after it not', () => {
+    // 30 beats sung free (the tracker's beats 20-40% slow and uneven, sounds scattered between
+    // them), then 90 steady beats with sounds on their 16ths.
+    let seed = 11;
+    const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const beats: number[] = [0.5];
+    for (let i = 1; i < 30; i++) beats.push(beats[i - 1] + 0.5 * (1.2 + 0.25 * rand()));
+    for (let i = 0; i < 90; i++) beats.push(beats[beats.length - 1] + 0.5);
+    const s = [...beats.slice(0, 30).flatMap((b) => [b + 0.6 * rand(), b + 0.6 * rand()]), ...sounds(beats.slice(29))].sort((a, b) => a - b);
+    const map = beatMap({ beats }, s, { spb: 0.5, offset: 0.5, meter: 4 })!;
+    const freeIn = (from: number, to: number) => Array.from({ length: to - from }, (_, k) => freeAt(map, beatAt(map, beats[from + k]))).filter(Boolean).length / (to - from);
+    expect(freeIn(4, 26)).toBeGreaterThan(0.6);
+    expect(freeIn(40, 115)).toBe(0);
   });
 
   it("is at the grid's beat when the tracker followed double or half time, and none at another beat", () => {

@@ -21,6 +21,12 @@ export interface BeatMap {
   downbeat: number;
   /** The subdivision each beat's stretch follows: 4 (16ths), 3 or 6 (triplets), 0 (none holds). */
   division: Uint8Array;
+  /**
+   * Beats with no beat to keep to (1): unsteady (a free-time intro, a rubato line: the tracker's
+   * beats there are its guess) and following no subdivision. Their sounds keep their own times
+   * (leadline.ts snap); anywhere a subdivision holds snaps as before. Absent: every beat steady.
+   */
+  free?: Uint8Array;
 }
 
 /**
@@ -122,8 +128,89 @@ export function beatMap(tracked: TrackedBeats, sounds: number[], grid: { spb: nu
   const downbeat = (((-shift) % meter) + meter) % meter;
 
   const map: BeatMap = { secs: moved, meter, downbeat, division: new Uint8Array(moved.length) };
-  map.division = divisions(map, sorted);
+  const steady = steadiness(moved, spb);
+  map.division = settle(divisions(map, sorted), steady);
+  map.free = steady.map((s, i) => (!s && !map.division[i] ? 1 : 0));
   return map;
+}
+
+/**
+ * Whether each beat keeps a beat. It doesn't where the beats around it (STEADY_WINDOW each side)
+ * are both uneven (spacing over STEADY_SPREAD apart) and off the song grid's tempo (over
+ * STEADY_TEMPO), or either by far (WILD_SPREAD, WILD_TEMPO). Dec 2, All I Want for Christmas Is You:
+ * its first 55 s are sung free over bells, the tracker's beats there 70 BPM ±0.5 s, halved to "150"
+ * (110 to 150 BPM from beat to beat, then 125 against 150), and every syllable was snapped to 16ths
+ * of that: 13-17% of the intro's tiles 40+ ms from any sound (1-4% once the band plays). A live
+ * band's loose stretches are one or the other, not both (Deftones' change: 11% slow but even, or
+ * 16% uneven at 3% slow); charted free on either alone, its Medium's returns fell 62% → 56%.
+ */
+const STEADY_WINDOW = 4;
+const STEADY_SPREAD = 1.1;
+const STEADY_TEMPO = 0.07;
+const WILD_SPREAD = 1.25;
+const WILD_TEMPO = 0.15;
+function steadiness(secs: number[], spb: number): Uint8Array {
+  const n = secs.length;
+  const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const lo = Math.max(1, i - STEADY_WINDOW), hi = Math.min(n - 1, i + STEADY_WINDOW);
+    const gaps: number[] = [];
+    for (let j = lo; j <= hi; j++) gaps.push(secs[j] - secs[j - 1]);
+    if (gaps.length < 2) { out[i] = 1; continue; }
+    gaps.sort((a, b) => a - b);
+    const spread = gaps[gaps.length - 1] / gaps[0];
+    const off = Math.abs(gaps[gaps.length >> 1] / spb - 1);
+    const loose = (spread > STEADY_SPREAD && off > STEADY_TEMPO) || spread > WILD_SPREAD || off > WILD_TEMPO;
+    out[i] = loose ? 0 : 1;
+  }
+  return out;
+}
+
+/**
+ * One feel through each steady stretch: a beat takes the subdivision its neighbours (SETTLE_WINDOW
+ * each side) mostly follow, rather than its own few sounds' vote. Dec 2, the same song (a shuffle,
+ * its 8ths swung): beat by beat it flipped between 8th triplets (210 beats), 16ths (129) and none
+ * (166), so one swung figure snapped to different points (33 ms apart at 150 BPM) from bar to bar,
+ * and its five choruses came out charted differently (Hard's returns alike 52%, lanes 17%). Triplets
+ * (8th or 16th) count as one feel against 16ths; a beat that was in 16th triplets stays in them.
+ * A beat where none held takes the feel only when most of its neighbours hold one (SETTLE_HELD) and
+ * agree (SETTLE_FILL): a free or scattered line keeps no grid.
+ */
+const SETTLE_WINDOW = 32;
+const SETTLE_MIN = 6;
+const SETTLE_AGREE = 0.6;
+const SETTLE_HELD = 0.6;
+const SETTLE_FILL = 0.75;
+function settle(division: Uint8Array, steady: Uint8Array): Uint8Array {
+  const n = division.length;
+  const out = new Uint8Array(division);
+  for (let i = 0; i < n; i++) {
+    if (!steady[i]) continue;
+    let straight = 0, swung = 0, beats = 0;
+    for (let j = Math.max(0, i - SETTLE_WINDOW); j <= Math.min(n - 1, i + SETTLE_WINDOW); j++) {
+      if (!steady[j]) continue;
+      beats++;
+      if (division[j] === 4) straight++;
+      else if (division[j] === 3 || division[j] === 6) swung++;
+    }
+    const held = straight + swung;
+    if (held < SETTLE_MIN) continue;
+    const feel = swung > straight ? 'swung' : 'straight';
+    const share = Math.max(swung, straight) / held;
+    const own = division[i];
+    if (own) {
+      if (share < SETTLE_AGREE) continue;
+    } else if (held < beats * SETTLE_HELD || share < SETTLE_FILL) continue;
+    out[i] = feel === 'straight' ? 4 : own === 6 ? 6 : 3;
+  }
+  return out;
+}
+
+/** Whether beat `beat` (fractional) has no beat to keep to (BeatMap.free). */
+export function freeAt(map: BeatMap, beat: number): boolean {
+  if (!map.free) return false;
+  const i = Math.min(map.free.length - 1, Math.max(0, Math.floor(beat)));
+  return map.free[i] === 1;
 }
 
 function wrap(x: number) { return x - Math.round(x); }

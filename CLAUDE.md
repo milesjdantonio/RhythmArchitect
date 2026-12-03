@@ -161,7 +161,9 @@ The mapper's history (each round's measurements, what was tried and left out) is
   (`placeChunks`, `stretchInto`). **Debugging a real listen: ask for its log** (dev tools'
   "Download listen log"; `node tools/replay-listen.mjs <log.json>`), don't guess.
 - The pipeline: the Beat This! tracker (`src/mapping/beats.ts`; its grid used when steady,
-  `GRID_TRUST`; a straight one fine-tuned, `TUNE_GAIN`), `automap.ts` (every sound, the grid, the
+  `GRID_TRUST`; a straight one fine-tuned, `TUNE_GAIN`; on the beat map, `beatmap.ts`, a free-time
+  stretch keeps its sounds' own times, `free`, and a steady stretch keeps one feel, 16ths or
+  triplets, `settle`), `automap.ts` (every sound, the grid, the
   sections), then the charts:
   - **With WebGPU the song is split** (Demucs, `stems.ts`), its notes heard (Basic Pitch,
     `notes.ts`), the syllables found (`voice.ts`), and every difficulty is **the song's own lines**
