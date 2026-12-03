@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { api } from '../api/client';
 import type { Difficulty, Song } from '../api/types';
 import { learnFromRun } from '../audio/syncer';
-import { COUNT_BEATS, audioLevels, handOverPreview, overdriveSweep, pauseAudio, playbackRate, prepareSong, previewSong, resumeAudio, setDuck, songMelody, songTime, startSong, stopSong, unlockAudio, windDown, type PreviewHandle } from '../audio/playback';
+import { COUNT_BEATS, audioLevels, handOverPreview, overdriveSweep, pauseAudio, playbackRate, prepareSong, previewSong, resumeAudio, resumeVideo, setDuck, songMelody, songTime, startSong, stopSong, unlockAudio, videoCaughtUp, windDown, SoundBlocked, type PreviewHandle } from '../audio/playback';
 import { VideoError, YT_STATE, ytIntent, ytOnState, ytStarted } from '../audio/youtube';
 import { LagCard } from '../components/play/LagCard';
 import { ComboCallout, type Callout } from '../components/play/ComboCallout';
@@ -58,6 +58,8 @@ const MILESTONE = 25;
 const EMPTY_HUD: HudState = { score: 0, combo: 0, accuracy: 1, health: 1, multiplier: 1, progress: 0, counts: { perfect: 0, great: 0, good: 0, miss: 0 }, charge: 0, overdrive: 0, overdriveLeft: 0, odGain: 0, odSafe: 0 };
 /** How many times a second the HUD's numbers update. */
 const HUD_HZ = 10;
+/** Back from a pause (a YouTube song): how long (ms) after the count to wait for the video to reach the spot. */
+const RESUME_WAIT_MS = 4000;
 
 export function Play({ songId, difficulty }: { songId: string; difficulty: Difficulty }) {
   // The perf profile, fixed for the life of the screen.
@@ -67,6 +69,8 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
   const [song, setSong] = useState<Song | null>(null);
   const [phase, setPhase] = useState<Phase>('loading');
   const [error, setError] = useState('');
+  /** Why the last Start didn't start (the browser held the sound back): shown on the start card. */
+  const [startNote, setStartNote] = useState('');
   const [count, setCount] = useState<number | null>(null);
   // The run panel's numbers (ten times a second) live in a store the panel and the Overdrive layer
   // read, so this whole screen doesn't re-render with them: it follows `look` (fever, Overdrive's
@@ -645,7 +649,15 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     practiceRef.current = p;
     setPractice(p);
     setPhase('starting');
-    await unlockAudio();
+    setStartNote('');
+    try {
+      await unlockAudio();
+    } catch (e) {
+      // iPhone can hold the sound back; a fresh tap (a new gesture) usually lets it start.
+      setStartNote(e instanceof SoundBlocked ? e.message : "Sound didn't start. Tap Start again.");
+      setPhase('ready');
+      return;
+    }
     const whole = song.charts[difficulty];
     // Practice: only the stretch's tiles (at their real times in the song).
     const chart = p ? { ...whole, notes: whole.notes.filter((n) => n.t >= p.from && n.t < p.to) } : whole;
@@ -785,12 +797,24 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
     setPhase('resuming');
     let n = COUNT_BEATS;
     setCount(n);
+    // A YouTube song: the video plays again now, from as far back as the count is long, so its
+    // start-up (YouTube buffers a moment whenever it's unpaused) is over before the count ends; the
+    // song's clock waits at the spot until the video gets there (resumeVideo).
+    const video = song?.source.kind === 'youtube' ? resumeVideo((COUNT_BEATS * step) / 1000) : Promise.resolve(false);
     const tick = async () => {
       if (phaseRef.current !== 'resuming') return;
       n--;
       if (n > 0) { setCount(n); resumeTimer.current = window.setTimeout(tick, step); return; }
       setCount(null);
-      await resumeAudio();
+      if (await video) {
+        // Play once the video is at the spot (a slow start waits a little; a real stall after that is the lag watch's).
+        const t0 = performance.now();
+        while (!videoCaughtUp() && performance.now() - t0 < RESUME_WAIT_MS) {
+          await new Promise((r) => setTimeout(r, 16));
+          if (phaseRef.current !== 'resuming') return;
+        }
+      } else await resumeAudio();
+      if (phaseRef.current !== 'resuming') return;
       lastFrame.current = performance.now();
       phaseRef.current = 'playing';
       setPhase('playing');
@@ -799,10 +823,12 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
   }, [song]);
   const cancelResume = useCallback(() => {
     clearTimeout(resumeTimer.current);
+    // The video's run-up had started (resumeVideo): stop it again.
+    if (song?.source.kind === 'youtube') void pauseAudio();
     setCount(null);
     phaseRef.current = 'paused';
     setPhase('paused');
-  }, []);
+  }, [song]);
   useEffect(() => () => clearTimeout(resumeTimer.current), []);
 
   // The video lagging (YouTube songs): hold, then the card if it keeps stalling.
@@ -885,7 +911,7 @@ export function Play({ songId, difficulty }: { songId: string; difficulty: Diffi
 
       <AnimatePresence>
         {(phase === 'ready' || phase === 'starting') && song && (
-          <StartCard key="start" song={song} difficulty={difficulty} starting={phase === 'starting'} onStart={(p) => start(p ?? null)} onChoose={onChoose} onHelp={openHowToPlay} />
+          <StartCard key="start" song={song} difficulty={difficulty} starting={phase === 'starting'} note={startNote} onStart={(p) => start(p ?? null)} onChoose={onChoose} onHelp={openHowToPlay} />
         )}
         {phase === 'paused' && (
           <PauseCard key="paused" practice={practice} onStopPractice={() => { practiceRef.current = null; setPractice(null); stopSong(); resumeAudio().then(() => setPhase('ready')); }} at={clock} of={song ? (song.lengthBeats * 60) / song.bpm : 0} onResume={resume} onRestart={restart} onQuit={() => navigate(href.song(songId, difficulty))} />

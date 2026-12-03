@@ -170,7 +170,6 @@ export const audioRunning = () => unlocked && built && Tone.getContext().state =
  * intro's launch keeps a steady frame rate.
  */
 export async function wakeAudio() {
-  playThroughSilentSwitch();
   if (!unlocked) {
     await Tone.start();
     unlocked = true;
@@ -180,23 +179,39 @@ export async function wakeAudio() {
 
 /**
  * iPhone and iPad: Web Audio follows the ring/silent switch (an "ambient" session), so with the
- * switch on silent the song played muted. The song is the game's sound: ask for a "playback"
- * session, as a music app does (Safari 17+; other browsers don't have audioSession).
+ * switch on silent a song the game plays itself (synth, stream) was muted: for those, ask for a
+ * "playback" session, as a music app does (Safari 17+; other browsers don't have audioSession).
+ * Never for a YouTube song: its video plays through the switch anyway, and a "playback" session
+ * doesn't share the speaker, so the video (another player on the page) interrupted the game's
+ * audio context, which then never resumed and Start stayed on "Starting".
  */
-function playThroughSilentSwitch() {
+function audioSessionFor(song: Song) {
   const nav = navigator as Navigator & { audioSession?: { type: string } };
-  try { if (nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback'; } catch { /* not settable */ }
+  const type = song.source.kind === 'youtube' ? 'auto' : 'playback';
+  try { if (nav.audioSession && nav.audioSession.type !== type) nav.audioSession.type = type; } catch { /* not settable */ }
 }
 
-/** Must be called from a click or key press the first time (browser autoplay rules). */
+/** The browser wouldn't let sound start (unlockAudio): ask for another tap. */
+export class SoundBlocked extends Error {}
+
+/** How long a start waits for the browser to let sound play before asking again (ms). */
+const UNLOCK_WAIT = 2500;
+
+/**
+ * Must be called from a click or key press the first time (browser autoplay rules). Rejects with
+ * SoundBlocked if sound still isn't running after UNLOCK_WAIT: on iPhone the context can sit
+ * "interrupted" (another app's audio, a call, the audio session changing), and its resume() then
+ * never settles, which left Start stuck on "Starting".
+ */
 export async function unlockAudio() {
-  playThroughSilentSwitch();
-  if (!unlocked) {
-    await Tone.start();
-    unlocked = true;
-  }
+  const waited = (p: Promise<unknown>) => Promise.race([p, new Promise((r) => setTimeout(r, UNLOCK_WAIT))]);
+  if (!unlocked) await waited(Tone.start());
+  if (Tone.getContext().state !== 'running') await waited(Tone.getContext().resume());
+  const state = Tone.getContext().state as string;
+  // The state is shown too (iPhone: "interrupted" or "suspended"), so a report from a phone says which.
+  if (state !== 'running') throw new SoundBlocked(`Sound didn't start (${state}). Tap Start again.`);
+  unlocked = true;
   build();
-  if (Tone.getContext().state !== 'running') await Tone.getContext().resume();
 }
 
 function usePatch(patch: SynthPatch) {
@@ -272,6 +287,13 @@ interface Follow {
    * HANDOFF_RATE instead of in one jump.
    */
   handoff: { gap: number; at: number } | null;
+  /**
+   * Back from a pause (resumeVideo): the song time the game stopped at. The video plays again from
+   * a little before it, and the clock stays here until the video passes it.
+   */
+  hold?: number;
+  /** When that run-up was asked for (context time), and the earliest the hold may end (a stale report of the old spot just after the seek must not end it). */
+  holdFrom?: number;
 }
 let follow: Follow | null = null;
 /** How long YouTube takes to start once asked (learned), so it's asked that much early. */
@@ -301,6 +323,13 @@ function followTime(f: Follow): number {
   if (f.coast) return f.coast.t + (now() - f.coast.at) * rate;
   if (f.started) {
     const v = ytTime() - f.offset + adjust;
+    if (f.hold !== undefined) {
+      // Replaying the run-up after a pause: stand at the spot until the video (playing) passes it.
+      if (v < f.hold || ytState() !== YT_STATE.PLAYING || now() < (f.holdFrom ?? 0)) return f.hold;
+      f.hold = undefined;
+      f.handoff = null;
+      return v;
+    }
     const h = f.handoff;
     if (!h) return v;
     const left = Math.abs(h.gap) - (now() - h.at) * HANDOFF_RATE;
@@ -439,6 +468,7 @@ interface StartOptions {
  */
 export async function startSong(song: Song, opts: StartOptions): Promise<number> {
   halt();
+  audioSessionFor(song);
   const ticket = ++generation;
   usePatch(song.patch);
   applyVolumes();
@@ -673,6 +703,37 @@ export async function pauseAudio() {
 export async function resumeAudio() {
   await (Tone.getContext().rawContext as AudioContext).resume();
   if (follow?.asked && !follow.coast) ytResume();
+}
+
+/**
+ * Back from a pause, a YouTube song: the video plays again from `runUp` seconds (real time) before
+ * where the game stopped, now, while the 3, 2, 1 shows, and the clock holds at that spot until the
+ * video passes it (followTime). YouTube buffers for a moment whenever it's unpaused; done at the
+ * count's end, that moment was taken for a stall and paused the game again, over and over.
+ * Returns false when this isn't a playing video song (resume as before, with resumeAudio).
+ */
+export async function resumeVideo(runUp: number): Promise<boolean> {
+  const f = follow;
+  if (!f || !f.started || f.coast || f.done) return false;
+  // Where the game stopped (still held there if paused again during an earlier run-up).
+  const hold = f.hold ?? followTime(f);
+  f.hold = hold;
+  f.handoff = null;
+  await (Tone.getContext().rawContext as AudioContext).resume();
+  if (follow !== f) return false;
+  // The video position that shows as `hold` (followTime's sum, the other way round).
+  const at = hold + f.offset + outputLatency();
+  f.holdFrom = now() + runUp / 2;
+  ytPlayFrom(Math.max(0, at - runUp * rate));
+  return true;
+}
+
+/** The video has caught up with the spot it was paused at (resumeVideo), or there's nothing to wait for. */
+export function videoCaughtUp(): boolean {
+  const f = follow;
+  if (!f || f.hold === undefined) return true;
+  followTime(f);
+  return f.hold === undefined;
 }
 
 /**

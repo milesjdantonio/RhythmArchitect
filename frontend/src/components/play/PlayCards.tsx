@@ -42,8 +42,10 @@ function practiceLoop(song: Song, a: number, b: number, speed: number): Practice
  * chosen, and says which (Enter does the same: `onChoose` tells the screen). How to play is a
  * dialog of its own (`onHelp`).
  */
-export function StartCard({ song, difficulty, starting, onStart, onChoose, onHelp }: {
+export function StartCard({ song, difficulty, starting, note, onStart, onChoose, onHelp }: {
   song: Song; difficulty: Difficulty; starting: boolean; onStart: (practice?: Practice) => void;
+  /** Why the last Start didn't start, if it didn't. */
+  note?: string;
   /** What Start would start now (null: the whole song). */
   onChoose?: (practice: Practice | null) => void;
   /** Opens How to play. */
@@ -116,6 +118,7 @@ export function StartCard({ song, difficulty, starting, onStart, onChoose, onHel
         <button type="button" className="btn btn-primary" onClick={() => onStart(practice ?? undefined)} autoFocus disabled={starting}>
           <Icon name={practice ? 'retry' : 'play'} /> {starting ? 'Starting' : practice ? `Practise ${practice.label} · ${pct}%` : 'Start'} <kbd>Enter</kbd>
         </button>
+        {note && <p className="start-note" role="alert">{note}</p>}
         <div className="start-foot">
           <a className="btn btn-ghost btn-sm" href={href.song(song.id, difficulty)}><Icon name="back" size={16} /> Back</a>
           {onHelp && <button type="button" className="btn btn-ghost btn-sm" onClick={onHelp}><Icon name="help" size={16} /> How to play</button>}
