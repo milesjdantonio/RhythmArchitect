@@ -107,8 +107,11 @@ communicate.
 
 ### Run the view
 
-The view is the game itself: HTML, CSS and TypeScript in `frontend/` (React, three.js, Tone.js). It
-runs on its own against a mock server, with nothing else to start:
+**The game is live at [rhythmarchitect.online](https://rhythmarchitect.online)**: open it in desktop
+Chrome or Edge to play without installing anything.
+
+The view is the game itself: HTML, CSS and TypeScript in `frontend/` (React, three.js, Tone.js). To
+run it locally, it runs on its own against a mock server, with nothing else to start:
 
 ```bash
 cd frontend
