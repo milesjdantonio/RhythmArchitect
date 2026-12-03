@@ -22,14 +22,23 @@ COPY --from=build /src/app.jar app.jar
 # Measured: about 4.6 s to start before, about 2.1 s with both.
 RUN java -Djarmode=tools -jar app.jar extract --destination /app/run && rm app.jar
 WORKDIR /app/run
-# The heap is set outright (not as a share of the machine's memory): on the build machine 75% of its
-# memory is a heap so large that Java turns compressed pointers off, while Render's 512 MB turns them
-# on, and a cache saved one way is refused the other ("The saved state of UseCompressedOops ... is
-# different from runtime": every start loaded classes the slow way, ~36 s on Render). 384 MB is 75%
-# of the free instance; raise both numbers together on a bigger one.
-RUN SONGS_FILE=/tmp/training/songs.json java -Xmx384m -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -jar app.jar && rm -rf /tmp/training
+# The JVM's settings, in one place so the training start and the real one match (the java launcher
+# reads JDK_JAVA_OPTIONS in both; a cache saved under other settings is refused: with the heap left
+# to a share of the build machine's memory, Java turned compressed pointers off there and every
+# Render start loaded classes the slow way, ~36 s).
+# Sized for Render's free instance, 512 MB for the whole process, not just the heap. Measured with
+# the real bank and 300 live runs (PlayController.MAX_RUNS): 90 MB of heap in use after a GC, and
+# about 100 MB outside the heap (classes, compiled code, threads). A 384 MB heap plus that went over
+# 512 MB once traffic filled it (Render restarted the server), so: a 256 MB heap, capped class and
+# code space, the serial collector (the leanest; one CPU picks it anyway), and glibc held to two
+# malloc arenas (each thread's own 64 MB arena is the usual way a Java container outgrows its limit).
+# Out of memory, the server exits and Render restarts it, rather than limping on half-broken.
+# On a bigger instance raise -Xmx (about half the instance's memory).
+ENV JDK_JAVA_OPTIONS="-Xmx256m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=64m -XX:+ExitOnOutOfMemoryError" \
+    MALLOC_ARENA_MAX=2
+RUN SONGS_FILE=/tmp/training/songs.json java -XX:AOTCacheOutput=app.aot -Dspring.context.exit=onRefresh -jar app.jar && rm -rf /tmp/training
 # Render (and most hosts) set PORT; the app listens on it (8080 if unset).
 ENV PORT=8080
 EXPOSE 8080
-# The same heap as the training start (the cache is only used with a matching setup).
-CMD ["java", "-Xmx384m", "-XX:AOTCache=app.aot", "-jar", "app.jar"]
+# JDK_JAVA_OPTIONS as in the training start (the cache is only used with a matching setup).
+CMD ["java", "-XX:AOTCache=app.aot", "-jar", "app.jar"]

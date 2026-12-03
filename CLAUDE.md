@@ -66,8 +66,9 @@ The mapper's history (each round's measurements, what was tried and left out) is
   built-ins over (`loadRemote`).
 - Keep the backend's boot quick (a sleeping free server wakes on the first visit): no startup work
   beyond Spring's own (the bank is read in the background, `SongStore.warm`), and the Docker image
-  keeps its AOT cache step (its training start and `CMD` share one fixed heap, `-Xmx384m`; see the
-  Dockerfile's comments). No screen waits for it: while `/api/health` doesn't answer, the places
+  keeps its AOT cache step (its training start and `CMD` share one set of JVM options,
+  `JDK_JAVA_OPTIONS`: a 256 MB heap, capped class and code space, serial GC; the whole process must
+  stay under Render's 512 MB, and 384 MB of heap went over it on Dec 3; see the Dockerfile's comments). No screen waits for it: while `/api/health` doesn't answer, the places
   waiting on the server say so with `ServerNote` (`src/lib/server.ts`).
 - YouTube videos must be songs (`notSongReason` in `mock-server/match.ts`, `Matching` in the
   backend: the same rules and the same test cases). Setting up the API key: `docs/youtube-api.md`.
