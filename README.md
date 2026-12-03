@@ -22,14 +22,14 @@ generating a replacement song.
   - **Easy:** the clearest, most prominent notes.
   - **Medium:** more notes, closer spacing, and occasional chords.
   - **Hard:** denser patterns, more chords, and taps between holds.
-  - **Ultra:** the densest chart and largest chords; added as the D4 change feature.
+  - **Ultra:** the densest chart and largest chords.
 - Hit timing is graded **Perfect / Great / Good / Miss**. Holds, chords, combos, signal (health), pause, and no-fail are supported.
 - Stray key presses are penalized, so repeatedly pressing every lane cannot clear a song.
 - The game judges input immediately in the browser. Submitted runs can be reviewed independently by the backend.
 
 ### Game modes and progression
 - **Overdrive:** accurate hits build charge. Activate it for a multiplier boost, stack up to three levels, and avoid misses outside the short grace period.
-- **Practice:** loop a selected section at 50%, 75%, or 100% speed. Practice runs do not fail or save scores.
+- **Practice (the D4 change feature):** from the start card, choose **Practice a part**, drag the loop's start and end (or click a section of the song map), and pick 50%, 75%, or 100% speed. The stretch loops until you stop; practice runs never fail or save scores.
 - **Music Bank:** browse saved maps alphabetically, search by title or artist, and load a chart without repeating the mapping process.
 - **Results:** review score, grade, accuracy, max combo, hit counts, and Overdrive performance; replay or return to the menu.
 
@@ -60,7 +60,7 @@ The two composed real-audio demo tracks were created for SchmollCrossword (MIT);
 
 CS 2114 · Software Design & Data Structures · Fall 2026. This is the final build of Rhythm Architect.
 It documents the working application, how to run the frontend and backend, how to run the test
-suites, the model/view separation, the Ultra difficulty D4 change feature, and the final class/test-file
+suites, the model/view separation, the Practice Mode D4 change feature, and the final class/test-file
 attribution and GenAI note. The project began with a Java model and a planned AI chart generator;
 the finished product is a browser-based rhythm game with a Java model, a React/TypeScript view,
 and a Spring Boot service for song data and related API operations.
@@ -174,16 +174,15 @@ Run from `backend/`:
 - **Backend tests — `backend/src/test/java/`:** `ApiTests`, `BackendApplicationTests`, `HeatTests`, `MappingTests`, `PlayTests`, `RechartTests`, `SupabaseTests`, `InputReviewTests`, and `RunReplayTests`.
 - `Reviewed.java` is a test-support fixture, not a test class.
 
-### D4 / Ultra test coverage
+### D4 / Practice Mode test coverage
 
-The Ultra change is covered at the model and API levels:
+Practice Mode is covered at the model, API, and browser levels:
 
-- `SongWriterTest` verifies that chart data containing an `ultra:` section produces an Ultra chart, and checks the built-in song has all four difficulties.
-- `SongTest` covers storing and retrieving per-difficulty charts and the model's chart-range behavior.
-- `RechartTests` verifies that older saved songs are upgraded to the four-chart format and that the Ultra chart is retained and returned by the API.
-- `GameScoreTest` covers the scoring model used by the gameplay loop, including combo, holds, and Overdrive.
+- `SongTest` (`getChartBetweenKeepsOnlyTheStretchInOrderAndLeavesTheChart`) checks that `Song.getChartBetween` returns only the notes inside the stretch, in time order, leaves the full chart untouched, returns an empty queue for a stretch with no notes, and rejects a stretch that ends before it starts.
+- `PlayTests` (`practiceRunsOnlyTheStretchThroughSongGetChartBetween`) starts a practice run through the controller (`POST /api/play` with `from`/`to`) and checks that it holds only the stretch's notes, and that a backwards or non-numeric stretch is turned down with a 400 rather than a crash.
+- The Playwright suite (`app.spec.ts`) chooses **Practice a part** on the start card, clicks a section of the song map, and checks that the loop is set to that section's times.
 
-These tests give the D4 feature model-level coverage in addition to the frontend and backend integration checks.
+These tests give the D4 feature model-level coverage in addition to the backend and browser integration checks.
 
 ### Frontend unit tests (Vitest)
 
@@ -323,10 +322,10 @@ listed as stretch goals.
 | Area | Original specification | Final product | Why it changed |
 |---|---|---|---|
 | Mapping | The Java `SongWriter` was planned to use the Claude API to generate charts. | The browser captures the selected recording and uses beat tracking, onset analysis, and Ensomi R2 to build charts locally. | Listening to the actual recording gives the mapper timing evidence and avoids relying on generated notes that may not match the music. |
-| Difficulty ladder | Easy, Medium, and Hard. | Easy, Medium, Hard, and **Ultra**. | Ultra was added for D4 as the fourth, densest difficulty and gives experienced players a higher ceiling. |
+| Difficulty ladder | Easy, Medium, and Hard. | Easy, Medium, Hard, and **Ultra**. | Ultra was added as the fourth, densest difficulty and gives experienced players a higher ceiling. |
 | Song discovery | A simpler song prompt / generation flow. | Search mapped songs, search YouTube, preview candidate uploads, and choose which recording to map. | Users need to select the correct version of a song before mapping it. |
 | Audio and playback | A basic rhythm-game playback flow. | Real YouTube audio, browser tab capture for mapping, synchronized playback, and an osu! fan-chart fallback. | This lets the game work with real music and provides an alternate mapping path when tab capture is unavailable. |
-| Game systems | The core note/queue/score model and basic play loop. | Holds, chords, timing grades, signal/health, stray-input penalties, Overdrive, Practice mode, and replay validation. | Play-testing exposed the need for more expressive note patterns, clearer feedback, challenge, and trustworthy scores. |
+| Game systems | The core note/queue/score model and basic play loop. | Holds, chords, timing grades, signal/health, stray-input penalties, Overdrive, Practice mode (the D4 change), and replay validation. | Play-testing exposed the need for more expressive note patterns, clearer feedback, challenge, and trustworthy scores. |
 | Presentation | A functional game view. | A reactive 3D stage, animated backgrounds, hit effects, section cues, and song-specific visual palettes. | The visual experience became part of how the game communicates rhythm and major musical moments. |
 | Service and persistence | A course-scale Java application. | A Spring Boot API, searchable song bank, favourites, optional Supabase persistence, and server-side run review. | The application needed to support saved maps and reliable play across sessions, not only a single local run. |
 
@@ -348,35 +347,41 @@ during implementation:
   boundary. The Java model owns notes, queues, songs, and score rules; the browser owns real-time
   input, playback, mapping, and rendering; the backend owns persistence and independent run review.
 - **Where separation paid off:** The Java `Song` and `Queue` can represent charts without knowing
-  about React or Three.js. When Ultra was added, chart data and difficulty handling could change
-  without rebuilding the visual stage. Likewise, the stage and controls could evolve without
+  about React or Three.js. When Practice Mode was added, the model only needed one new method,
+  `Song.getChartBetween`, to hand out part of a chart as its own `Queue<Note>`; the view and the
+  controller built the loop and the speed on top of it without changing how notes are stored. Likewise, the stage and controls could evolve without
   changing the model's queue operations.
 - **Where MVC felt like overhead:** Real-time rhythm gameplay cannot sensibly send every key press
   or frame through a server/controller round trip. The browser therefore judges hits immediately
   in `frontend/src/game/controllerLink.ts` and the gameplay engine; the backend's
   `PlayController`, `InputReview`, and `RunReplay` review submitted input batches separately.
   This keeps the responsive game loop local while preserving an independent score check.
-- **What D4 revealed:** Adding Ultra exposed how tightly a three-difficulty assumption can spread
-  through chart generation, saved-song upgrades, selection, and validation. The four-level ladder
-  is now represented in the chart/model data and checked by the backend. If starting over, we
-  would make the difficulty set and chart schema explicitly extensible from the beginning rather
-  than letting three levels become an implicit assumption.
+- **What D4 revealed:** Adding Practice Mode showed how much of the game assumed a run is the
+  whole song, from start to finish, at full speed: the clock, the controller's run, score saving,
+  and failing all had to learn about a looped stretch at a slower rate. Keeping the stretch in the
+  model (`getChartBetween`) meant the server could play a practice run through the same `Main`
+  and `Queue<Note>` as a normal one. If starting over, we would treat "which part, how fast, and
+  does it count" as a first-class description of a run from the beginning, so new ways of playing
+  plug in rather than being threaded through existing code.
 - **What changed from the original plan:** The planned Claude API chart-generation approach was
   replaced with browser-side audio capture and mapping. That made the browser responsible for
   analysis and synchronization, while the Java model remained focused on representing and
   validating the resulting chart.
 
-### D4 change feature: Ultra difficulty
+### D4 change feature: Practice Mode
 
-- The original MVP listed Easy, Medium, and Hard; **Ultra** is the D4 change feature and the fourth, densest difficulty.
-- Easy, Medium, and Hard are progressively thinned versions of the trained mapper's chart; Ultra retains the densest note selection and largest chords.
-- The change required four-level chart data, browser selection/playback, upgrades for older saved songs, and backend validation against the selected difficulty.
-- Ultra is **not** one of the two specified stretch goals.
+- **What it is:** a player can loop one part of a song instead of playing it start to finish. On the start card they choose **Practice a part**, drag the loop's start and end (at least three seconds) or click a section of the song map, and pick a speed: 50%, 75%, or 100%. The part loops until they pause and stop.
+- **Why:** hard passages are learned by repetition. Practice lets a player drill the bar they keep missing, slowed down, without replaying the whole song or losing a run to it.
+- **Model:** `Song.getChartBetween(difficulty, from, to)` returns the notes inside the stretch as a new `Queue<Note>`, in time order, without changing the song's full chart.
+- **Controller:** a practice run is still played through `Main` on the server: `POST /api/play` takes `from` and `to`, and `PlayController` builds the run from `getChartBetween`. Bad stretches are rejected with a 400.
+- **View:** the start card's loop picker and song map, the speed choice (the same speeds YouTube's player supports, so YouTube songs stay in sync), and the playback rate passed to the game clock.
+- **Rules:** practice runs cannot fail and are never saved as bests.
+- Practice Mode is **not** one of the two specified stretch goals.
 
 
 ### Next steps
 
-The final build delivers the core playable loop, four difficulty levels, song mapping, saved charts, and run review. Remaining improvements are focused on compatibility and quality rather than unfinished core gameplay:
+The final build delivers the core playable loop, four difficulty levels, Practice Mode, song mapping, saved charts, and run review. Remaining improvements are focused on compatibility and quality rather than unfinished core gameplay:
 
 - **Browser support:** investigate Safari and iOS audio capture and graphics limitations before enabling those platforms.
 - **Mapping quality:** continue evaluating trained and onset-based charts across more genres, recordings, and audio conditions.
