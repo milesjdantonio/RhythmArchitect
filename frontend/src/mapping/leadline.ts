@@ -114,6 +114,32 @@ const LATE_MAX = 0.045;
 const LATE_MIN = 24;
 /** Where no beat holds (beatmap.ts BeatMap.free), a sound goes onto a 16th only within this (s). */
 const FREE_SNAP = 0.015;
+/**
+ * A free-time opening (a rubato intro before the band): from the start until the drums keep going
+ * (INTRO_DRUMS hits within INTRO_WINDOW s), all of it free when at least INTRO_FREE of its beats
+ * already are. The beat map finds a rubato stretch only where the tracker drifts, so the Christmas
+ * listen's 55 s piano-and-voice opening was free in patches (8-11, 29-33, 34-55 s: 53% of it), and
+ * the steady-looking rest kept chords and a 16th grid that nothing in it plays. On the other 26
+ * listens the opening before the drums is at most 39% free (cb4h's 8-15 s), so none of them change.
+ */
+const INTRO_DRUMS = 8;
+const INTRO_WINDOW = 4;
+const INTRO_FREE = 0.45;
+
+/** The beat a free-time opening ends at (0 when the song has none): see INTRO_FREE. */
+export function freeIntro(map: BeatMap, events: SoundEvent[]): number {
+  const drums = events.filter((e) => e.part === 'drums').map((e) => e.sec).sort((a, b) => a - b);
+  let at = -1;
+  for (let i = 0, j = 0; i < drums.length; i++) {
+    while (drums[i] - drums[j] > INTRO_WINDOW) j++;
+    if (i - j + 1 >= INTRO_DRUMS) { at = drums[j]; break; }
+  }
+  if (at < 0) return 0;
+  const end = Math.floor(beatAt(map, at));
+  let free = 0;
+  for (let b = 0; b < end; b++) if (freeAt(map, b)) free++;
+  return end > 0 && free / end >= INTRO_FREE ? end : 0;
+}
 /** A note at least this long (s) and this many beats is a hold. */
 const HOLD_SEC = 0.4;
 const HOLD_BEATS = 0.75;
@@ -174,6 +200,13 @@ const GHOST_MIN = 0.1;
 const ALIKE = 0.75;
 /** A phrase of a section's return whose line is this alike its first time's (16ths in common) is charted like it. */
 const SECTION_ALIKE = 0.4;
+/**
+ * Phrases this alike by the song's form (sections.ts similarity: 0 a typical pair of the song's, 1
+ * its most alike 5%) are the same music: charted alike where their lines share SECTION_ALIKE. Dec 2,
+ * All I Want for Christmas Is You: its verses' phrases come back 1.3-1.9 alike, but the form cut it
+ * into 4-bar sections, so no return was a section's and Hard charted its repeats 50% alike.
+ */
+const PHRASE_SAME = 1.2;
 /** A return that's more intense than its first time adds up to this share of notes of its own. */
 const GROW = 0.15;
 /** Easy's longest run of tiles half a beat apart. */
@@ -200,7 +233,10 @@ const LEAD_GAP: Partial<Record<Difficulty, number>> = { easy: 0.7, medium: 0.7 }
 /**
  * What each difficulty plays beyond the line: the second part where the line rests at least `clear`
  * beats either side (and only on points at least `on` in the bar), under the line's holds or not,
- * and chords: Medium a few (a big hit on a beat, as thin.ts gives the trained mapper's Medium), Hard
+ * and chords: Medium a few (a big drum hit on a beat, as thin.ts gives the trained mapper's Medium;
+ * Dec 2: with any part's big hit, All I Want for Christmas Is You's bass, on every beat with the
+ * voice, made a quarter of its Medium chords, where the other listens' Medium had 2-20%; the fan
+ * charts chord drum hits, not two parts together: see DOUBLE), Hard
  * the big and firm ones, Ultra every one. Hard and Ultra take the second part wherever it plays
  * (`clear` 0, Nov 21 evening: it came in only where the line rested half a beat, and Ultra was
  * 10-25% sparser than the lead line before 11ab68c on the same listens).
@@ -310,6 +346,9 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
   const secOf = (beat: number) => (map ? secAt(map, beat) : o.offset + beat * spb);
   const phraseOf = (beat: number) => (map ? Math.floor(barOf(map, beat + 1e-6) / 2) : Math.floor((beat + 1e-6) / (meter * 2)));
   const downbeat = map?.downbeat ?? 0;
+  const introTo = map ? freeIntro(map, o.events) : 0;
+  /** No beat to keep to at beat `b`: the beat map says so, or it's in a free-time opening (freeIntro). */
+  const free = (b: number) => !!map && (b < introTo || freeAt(map, b));
   /** The grid's point for a sound at `sec`: its stretch's division (16ths where none holds, triplets only where clearly so). */
   const snap = (sec: number) => {
     const b = beatOf(sec);
@@ -317,7 +356,7 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
     // is already that near it (FREE_SNAP), else where it's heard. Kept all at their own times, a
     // drifting live band's loose bars (Deftones' change) stopped lining up: its Medium's returns
     // 61% → 55%.
-    if (map && freeAt(map, b)) {
+    if (free(b)) {
       const q = Math.round(b * 4) / 4;
       return Math.abs(secOf(q) - sec) <= FREE_SNAP ? q : b;
     }
@@ -372,8 +411,9 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
   const nearAttack = attackWithin(UNHEARD_NEAR);
   const unheard = (sec: number) => !loudAt(sec) && !nearAttack(sec);
   const bareOff = (sec: number) => { if (unheard(sec)) return true; if (struckAt(sec)) return false; const f = ((snap(sec) % 0.5) + 0.5) % 0.5; return Math.min(f, 0.5 - f) > 0.02; };
-  for (const s of held(o.voice)) {
-    const sec = attack(s.sec) ?? s.sec - voiceLate;
+  const voiceAt = (s: Syllable) => attack(s.sec) ?? s.sec - voiceLate;
+  for (const s of runsHeld(held(o.voice), (sec) => free(beatOf(sec)), (s) => !bareOff(voiceAt(s)))) {
+    const sec = voiceAt(s);
     if (!bareOff(sec)) put(sec, 'vocals', 0.4 + s.strength * 0.6, s.midi, s.len);
   }
   const played = o.played ?? [];
@@ -610,6 +650,9 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
       if (hit && hit.strength >= Math.min(DOUBLE.medium, DOUBLE.hard, DOUBLE.ultra / ULTRA_LIFT)) { t.chord = hit; t.doubled = true; }
     }
   }
+  // No chords where there's no beat (a free-time intro): chords are a big hit's emphasis, and a
+  // ballad's opening has none (the Christmas song's intro had them on four of its soft notes).
+  for (const t of tiles) if (free(t.s.beat)) { delete t.chord; delete t.weak; delete t.doubled; }
   tiles.sort((a, b) => a.s.beat - b.s.beat || Number(b.ref) - Number(a.ref));
 
   // Phrases that come back: the line's rhythm alike an earlier phrase's.
@@ -623,7 +666,12 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
     const layer = follows.get(p);
     if (!layer) continue;
     const { slots } = slotsOf(p);
-    const twin = seen.find((q) => q.layer === layer && jaccard(q.slots, slots) >= ALIKE);
+    // Or the same music by the song's form (PHRASE_SAME: its sounds and its tune), with the line
+    // somewhat alike: the sung syllables' timing wanders (Basic Pitch), so a line sung the same
+    // twice can share under ALIKE of its 16ths.
+    const twin = seen.find((q) => q.layer === layer && jaccard(q.slots, slots) >= ALIKE)
+      ?? seen.filter((q) => q.layer === layer && form.similarity(q.p, p) >= PHRASE_SAME && jaccard(q.slots, slots) >= SECTION_ALIKE)
+        .sort((a, b) => form.similarity(b.p, p) - form.similarity(a.p, p))[0];
     if (twin) twinOf.set(p, twin.p); else seen.push({ p, layer, slots });
   }
   // A section that comes back (sections.ts: the same music) is charted like its first time, phrase
@@ -906,7 +954,7 @@ export function leadLine(o: LeadInput): ((d: Difficulty, scale?: number) => Char
       const chordOk = t.doubled && !t.opens ? d !== 'easy' && t.chord!.strength >= DOUBLE[d] / lift - 1e-9 && (d !== 'medium' || metric(t.s.beat) >= METRIC.beat)
         : !!t.opens || prof.chords === 'always'
         || (prof.chords === 'big' && ((!!t.chord && (t.chord.strength >= BIG || !!t.chord.accent || Math.min(t.chord.strength, t.s.strength) >= HARD_CHORD)) || (struck && t.s.strength >= 0.85)))
-        || (prof.chords === 'few' && !!t.chord && (t.chord.strength >= BIG || !!t.chord.accent) && metric(t.s.beat) >= METRIC.beat);
+        || (prof.chords === 'few' && !!t.chord && (t.chord.layer === 'drums' || !!t.chord.accent) && (t.chord.strength >= BIG || !!t.chord.accent) && metric(t.s.beat) >= METRIC.beat);
       if (chordSound && chordOk) {
         const c: ChartNote = { t: n.t, lane: 0, pitch: 'C5', len: 0.25 };
         notes.push(c);
@@ -1125,6 +1173,47 @@ function fixClashes(notes: ChartNote[], d: Difficulty) {
  * Your Eyes' three-second "aaah" came as four notes end to end, all G3), so a note that carries on
  * a long one (starts as it ends, the same pitch) joins it.
  */
+/**
+ * Where there's no beat (`free`: a free-time intro), a run sung without a break (notes at most
+ * RUN_JOIN apart, RUN_NOTES or more, over RUN_MIN seconds or longer: a melisma, "you-ou-ou") is a
+ * chain of holds, one every RUN_STEP, each held to the next. The pitch tracker breaks a sung vowel
+ * into a note at each turn of its pitch (0.1-0.3 s each), and each became a tap: Dec 2, the
+ * Christmas song's intro had 11 on Hard in one 2.6-s run. A sung line breaks every few notes (gaps
+ * of 0.2 s or more there). Not on a beat: there a fast line runs unbroken too.
+ * The links are only notes that will be charted (`kept`: with an attack in the mix, bareOff), each
+ * held to the next or to the run's end: inside a melisma the voice turns without a new attack, so
+ * chained over every note the run's later links were dropped and its first hold ended 0.5 s into a
+ * 2-s "you-ou-ou" (46 s, 49-52 s), leaving the rest of it with nothing to play.
+ */
+const RUN_JOIN = 0.1;
+const RUN_NOTES = 5;
+const RUN_MIN = 1;
+const RUN_STEP = 0.5;
+const RUN_GAP = 0.05;
+export function runsHeld(voice: Syllable[], free: (sec: number) => boolean, kept: (s: Syllable) => boolean = () => true): Syllable[] {
+  const v = [...voice].sort((a, b) => a.sec - b.sec);
+  const out: Syllable[] = [];
+  for (let i = 0; i < v.length;) {
+    let j = i;
+    while (j + 1 < v.length && free(v[i].sec) && free(v[j + 1].sec) && v[j + 1].sec - (v[j].sec + v[j].len) <= RUN_JOIN) j++;
+    const end = v[j].sec + v[j].len;
+    if (j - i + 1 >= RUN_NOTES && end - v[i].sec >= RUN_MIN) {
+      const links = v.slice(i, j + 1).filter(kept);
+      for (let k = 0; k < links.length;) {
+        let m = k + 1;
+        while (m < links.length && links[m].sec - links[k].sec < RUN_STEP) m++;
+        const to = m < links.length ? links[m].sec - RUN_GAP : end;
+        let strength = links[k].strength;
+        for (let x = k + 1; x < m; x++) strength = Math.max(strength, links[x].strength);
+        out.push({ ...links[k], len: Math.max(links[k].len, to - links[k].sec), strength });
+        k = m;
+      }
+    } else for (let k = i; k <= j; k++) out.push(v[k]);
+    i = j + 1;
+  }
+  return out;
+}
+
 export function held(voice: Syllable[]): Syllable[] {
   const out: Syllable[] = [];
   for (const s of [...voice].sort((a, b) => a.sec - b.sec)) {

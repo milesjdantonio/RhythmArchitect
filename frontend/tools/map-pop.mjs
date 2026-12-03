@@ -30,11 +30,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { starRating } from '@ensomi/runtime';
+import { createServer } from 'vite';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { patterns } = await import(pathToFileURL(join(root, 'src/mapping/patterns.ts')).href);
-const { soundOff, playingFrom } = await import(pathToFileURL(join(root, 'src/mapping/soundoff.ts')).href);
-const { decodeLevels } = await import(pathToFileURL(join(root, 'src/mapping/levels.ts')).href);
+// Loaded through Vite, as the app does (the modules import each other without extensions, which
+// Node's own loader can't follow).
+const vite = await createServer({ root, server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+const { patterns } = await vite.ssrLoadModule('/src/mapping/patterns.ts');
+const { soundOff, playingFrom } = await vite.ssrLoadModule('/src/mapping/soundoff.ts');
+const { decodeLevels } = await vite.ssrLoadModule('/src/mapping/levels.ts');
+await vite.close();
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
 const API = (arg('api') ?? 'https://rhythmarchitect.onrender.com').replace(/\/$/, '');
 const cache = join(root, '.data', 'pop-charts');

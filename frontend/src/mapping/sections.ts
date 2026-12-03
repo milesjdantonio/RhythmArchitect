@@ -140,7 +140,8 @@ export function songForm(ph: PhraseFeatures[]): SongForm {
   for (let i = 0; i < n; i++) for (let j = i; j < n; j++) { const v = raw(i, j); M[i][j] = M[j][i] = v; if (j - i >= 2) pairs.push(v); }
   pairs.sort((a, b) => a - b);
   const typical = pairs[pairs.length >> 1] ?? 0, top = pairs[Math.floor(pairs.length * 0.95)] ?? 1;
-  const sim = (i: number, j: number) => (M[i][j] - typical) / Math.max(1e-6, top - typical);
+  // 0 for a phrase outside the song (a tile before the first downbeat or past the last phrase).
+  const sim = (i: number, j: number) => (M[i]?.[j] == null ? 0 : (M[i][j] - typical) / Math.max(1e-6, top - typical));
 
   // Repeats: runs along a diagonal (phrase i like phrase i + lag, for STRIPE_MIN phrases or more, a
   // phrase's slip forgiven). Where one starts or ends, in either copy, a section starts or ends;
