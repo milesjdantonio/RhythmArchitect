@@ -16,6 +16,8 @@
 .composing.is-listening .composing-card h2 { font-size: clamp(18px, 3.6vh, 30px); letter-spacing: 0.24em; }
 .composing.is-listening .composing-prompt { font-size: clamp(12px, 1.8vh, 15px); }
 .composing.is-listening .composing-video { width: auto; max-width: 100%; }
+/* The caption can be wider than the video (a long title): keep the video centred over it. */
+.composing.is-listening .composing-video .video-slot-box { justify-self: center; }
 .composing.is-listening .composing-video .video-slot-box { height: clamp(200px, 28vh, 320px); width: min(100cqw, calc(clamp(200px, 28vh, 320px) * 16 / 9)); min-width: 200px; }
 .composing.is-listening .scope-canvas { height: clamp(72px, 19vh, 230px); }
 @media (max-height: 620px) and (min-width: 700px) {
