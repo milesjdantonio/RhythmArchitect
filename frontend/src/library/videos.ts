@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '../api/client';
-import type { VideoMatch } from '../api/types';
+import type { SongSummary, VideoMatch } from '../api/types';
+import { norm } from './near';
 import { useServer } from '../lib/server';
 
 /** How long the typing must pause before YouTube is searched. */
@@ -51,4 +52,25 @@ export function useVideoSearch(title: string, artist: string, on: boolean): Vide
     return () => { clearTimeout(timer); ctrl.abort(); };
   }, [key, attempt, ups]);
   return { ...state, retry: () => { if (key) kept.delete(key); setAttempt((n) => n + 1); } };
+}
+
+/** A title without its brackets and featured artists ("One Dance (feat. WizKid & Kyla)" → "one dance"). */
+export const coreTitle = (s: string) => norm(s.replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\s(feat|ft|featuring)\.?\s.*$/i, ' '));
+
+/**
+ * The videos that aren't a song already mapped (`mapped`: the bank's songs the search turned up):
+ * typing "One" brought up One Dance, mapped, and YouTube's One Dance uploads under it too (the
+ * user, Dec 2: a mapped song shouldn't come up again on YouTube; other songs of the name should).
+ * A video is the song when its title has the song's title in it, and for a one-word title (Coffin)
+ * the artist too, so other songs that share the word stay.
+ */
+export function notMapped(videos: VideoMatch[], mapped: Pick<SongSummary, 'title' | 'artist'>[]): VideoMatch[] {
+  const songs = mapped.map((m) => ({ title: coreTitle(m.title), artist: coreTitle(m.artist.split(/,|&|x|and/i)[0] ?? '') })).filter((m) => m.title);
+  if (!songs.length) return videos;
+  const has = (text: string, words: string) => !!words && ` ${norm(text)} `.includes(` ${words} `);
+  return videos.filter((v) => !songs.some((m) => {
+    const text = `${v.title} ${v.songTitle}`;
+    if (!has(text, m.title)) return false;
+    return m.title.includes(' ') || has(`${v.title} ${v.channel} ${v.songArtist}`, m.artist);
+  }));
 }

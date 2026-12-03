@@ -24,7 +24,7 @@ const previewFrom = (seconds: number) => (seconds > 90 ? Math.min(60, Math.round
  */
 export function VideoResults({ search, busy, onStage, onGenerate, others = false }: {
   search: VideoSearch;
-  /** The song typed is mapped already (it's in the results above): these are its other videos, or other songs of the name. */
+  /** The song typed is mapped already (it's in the results above): these are other songs of the name. */
   others?: boolean;
   /** The Generate dialog is open: no previews, no new ones. */
   busy: boolean;
@@ -96,7 +96,7 @@ export function VideoResults({ search, busy, onStage, onGenerate, others = false
   return (
     <section className={`yt-results ${looking && results.length ? 'is-stale' : ''}`} aria-labelledby="yt-head" aria-busy={looking}>
       <h3 id="yt-head" className="yt-head">
-        <span className="yt-mark" aria-hidden /> {others ? 'Other versions on YouTube' : 'On YouTube'}
+        <span className="yt-mark" aria-hidden /> {others ? 'Other songs on YouTube' : 'On YouTube'}
         {looking && <span className="yt-busy muted">Searching</span>}
       </h3>
       {results.length > 0 && <p className="yt-note muted">Preview a video, then generate a beatmap from the one you want.</p>}
@@ -106,6 +106,7 @@ export function VideoResults({ search, busy, onStage, onGenerate, others = false
           <button type="button" className="btn btn-sm" onClick={search.retry}><Icon name="retry" size={15} /> Try again</button>
         </div>
       )}
+      {others && status === 'done' && !results.length && <p className="yt-note muted">Nothing else on YouTube by that name.</p>}
       {looking && !results.length && (
         <div className="yt-list" aria-hidden>{[0, 1].map((i) => <div key={i} className="yt-row skeleton" />)}</div>
       )}

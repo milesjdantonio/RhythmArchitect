@@ -162,10 +162,10 @@ test.describe('Rhythm Architect', () => {
     await title(page).fill('Brightside');
     await expect(page.locator('.result', { hasText: 'Mr. Brightside' })).toBeVisible(); // mapped: it just comes up
     // Already mapped (typed loosely, with a slip of the keys): it comes up, and YouTube offers only
-    // the videos the bank doesn't have (another version, another song of the name).
+    // other songs of the name, never that song again.
     await title(page).fill('mr brightsdie');
     await expect(page.locator('.result', { hasText: 'Mr. Brightside' })).toBeVisible();
-    await expect(page.locator('#yt-head')).toHaveText(/Other versions on YouTube/);
+    await expect(page.locator('#yt-head')).toHaveText(/Other songs on YouTube/);
     await title(page).fill('Levitating');
     await artist(page).fill('Dua Lipa');
     await expect(page.getByText('No beatmap for that yet.')).toBeVisible();

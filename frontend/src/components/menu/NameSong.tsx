@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ApiError, api } from '../../api/client';
 import type { Difficulty, Song, SongSummary, VideoMatch } from '../../api/types';
@@ -12,7 +12,7 @@ import { fallbackNote, listenProblem, songFromListening, type Charted } from '..
 import { bus } from '../../lib/bus';
 import { href, navigate } from '../../lib/router';
 import { upsert, useSearch } from '../../library/songs';
-import { useVideoSearch } from '../../library/videos';
+import { notMapped, useVideoSearch } from '../../library/videos';
 import { enterRise } from '../../lib/entrance';
 import { FrameTrace } from '../FrameTrace';
 import { Icon } from '../Icon';
@@ -51,15 +51,17 @@ export function NameSong({ onStage, difficulty, enterDelay = 0 }: { onStage?: st
   const scope = useRef<ScopeHandle>(null);
 
   const typed = title.trim() || artist.trim();
-  // The song typed is already mapped: it comes up in the results, and its video isn't offered
-  // again on YouTube (the server leaves the bank's videos out), but other videos are: another
-  // song of the same name, another version (the user, Nov 20).
+  // The song typed is already mapped: it comes up in the results, and YouTube shows other songs of
+  // the name, never that song again (notMapped; the server leaves the bank's own videos out too).
   const want = core(title), by = norm(artist);
   // (A slip of the keys counts: "once dance" is One Dance.)
   const sameTitle = (t: string) => core(t) === want || edits(core(t).replace(/ /g, ''), want.replace(/ /g, '')) <= (want.length >= 7 ? 2 : 1);
   const mapped = want.length >= 3 && search.results.some((r) => sameTitle(r.title) && (!by || norm(r.artist).includes(by) || by.includes(norm(r.artist))));
   // Its videos on YouTube, once the typing pauses (each search costs quota, and is kept).
-  const videos = useVideoSearch(title, artist, !!title.trim());
+  const found = useVideoSearch(title, artist, !!title.trim());
+  // Without the mapped songs the search turned up: those are played from the bank, not mapped again.
+  const shown = useMemo(() => notMapped(found.results, search.results), [found.results, search.results]);
+  const videos = useMemo(() => ({ ...found, results: shown }), [found, shown]);
 
   const type = (field: 'title' | 'artist', v: string) => {
     if (field === 'title') setTitle(v); else setArtist(v);

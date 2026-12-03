@@ -81,9 +81,10 @@ The mapper's history (each round's measurements, what was tried and left out) is
   first: `src/components/menu/VideoResults.tsx`, `GET /api/youtube/search`), each with Preview (it
   plays in its own player under its row) and Generate beatmap for that video; no presets, no mapper
   notes. YouTube is searched only once the typing pauses (`src/library/videos.ts`), and each search
-  is kept (quota). A song already mapped still gets its YouTube results, headed "Other versions on
-  YouTube", without the videos already in the bank. The search takes near misses
-  (`src/library/near.ts`, backend `Text.searchMatch`, the same cases). Then the **Favorites**
+  is kept (quota). A song already mapped still gets its YouTube results, headed "Other songs on
+  YouTube": other songs of the name, never a mapped song the search turned up (`notMapped` in
+  `src/library/videos.ts`; the server also leaves out the bank's own videos). The search takes
+  near misses (`src/library/near.ts`, backend `Text.searchMatch`, the same cases). Then the **Favorites**
   drop-down with its own search.
 - The **music bank** is its own screen (`src/screens/MusicBank.tsx`, `#/bank`, `GET /api/library`):
   every song A to Z with a search and a letter rail, opened by the Bank button under the settings
